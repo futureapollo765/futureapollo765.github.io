@@ -1,5 +1,6 @@
 export default {
   "projects": [
+    1448748156,
     1234482409,
     953460273,
     1441444552,
@@ -168,6 +169,19 @@ export default {
     899507716
   ],
   "items": [
+    {
+      "id": 1448748156,
+      "title": "简体中文 | 2026: A Year in Review",
+      "author": "FutureApollo765",
+      "sharedAt": "2026-12-07T14:34:31.000Z",
+      "thumbnail": "./assets/projects/1448748156.png?v=1796654071",
+      "embed": "https://turbowarp.org/1448748156/embed?hqpen",
+      "details": "./assets/project-details/1448748156.json?v=63be79d8916a",
+      "detailSections": [
+        "instructions",
+        "notesAndCredits"
+      ]
+    },
     {
       "id": 1234482409,
       "title": "FutureOS SDK",
