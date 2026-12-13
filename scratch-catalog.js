@@ -1,5 +1,7 @@
 export default {
   "projects": [
+    1450833053,
+    1450832351,
     1450807146,
     1450806963,
     1450806795,
@@ -185,6 +187,30 @@ export default {
     899507716
   ],
   "items": [
+    {
+      "id": 1450833053,
+      "title": "NebulaOS0.19.0",
+      "author": "FutureApollo765",
+      "sharedAt": "2026-12-13T03:10:22.000Z",
+      "thumbnail": "./assets/projects/1450833053.png?v=1797131422",
+      "embed": "https://turbowarp.org/1450833053/embed?hqpen",
+      "details": "./assets/project-details/1450833053.json?v=10202dd579b6",
+      "detailSections": [
+        "notesAndCredits"
+      ]
+    },
+    {
+      "id": 1450832351,
+      "title": "NebulaOS0.18.0",
+      "author": "FutureApollo765",
+      "sharedAt": "2026-12-13T03:07:12.000Z",
+      "thumbnail": "./assets/projects/1450832351.png?v=1797131232",
+      "embed": "https://turbowarp.org/1450832351/embed?hqpen",
+      "details": "./assets/project-details/1450832351.json?v=6951f528fd6b",
+      "detailSections": [
+        "notesAndCredits"
+      ]
+    },
     {
       "id": 1450807146,
       "title": "NebulaOS0.17.0",
