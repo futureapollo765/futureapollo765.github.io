@@ -1,5 +1,7 @@
 export default {
   "projects": [
+    1451796697,
+    953460273,
     1450833053,
     1450832351,
     1450807146,
@@ -20,7 +22,6 @@ export default {
     1450802942,
     1448748156,
     1234482409,
-    953460273,
     1441444552,
     1406787990,
     1397755857,
@@ -187,6 +188,31 @@ export default {
     899507716
   ],
   "items": [
+    {
+      "id": 1451796697,
+      "title": "FutureOS0.2.5",
+      "author": "FutureApollo765",
+      "sharedAt": "2026-12-15T22:37:59.000Z",
+      "thumbnail": "./assets/projects/1451796697.png?v=1797374279",
+      "embed": "https://turbowarp.org/1451796697/embed?hqpen",
+      "details": "./assets/project-details/1451796697.json?v=c1ae0fe1dac2",
+      "detailSections": [
+        "notesAndCredits"
+      ]
+    },
+    {
+      "id": 953460273,
+      "title": "FutureOS",
+      "author": "FutureApollo765",
+      "sharedAt": "2026-12-15T22:37:31.000Z",
+      "thumbnail": "./assets/projects/953460273.webp?v=43d5877f75c7",
+      "embed": "https://turbowarp.org/953460273/embed?hqpen",
+      "details": "./assets/project-details/953460273.json?v=7efa12eda975",
+      "detailSections": [
+        "instructions",
+        "notesAndCredits"
+      ]
+    },
     {
       "id": 1450833053,
       "title": "NebulaOS0.19.0",
@@ -424,19 +450,6 @@ export default {
       "thumbnail": "./assets/projects/1234482409.png?v=1794945453",
       "embed": "https://turbowarp.org/1234482409/embed?hqpen",
       "details": "./assets/project-details/1234482409.json?v=81b50c2f9d2b",
-      "detailSections": [
-        "instructions",
-        "notesAndCredits"
-      ]
-    },
-    {
-      "id": 953460273,
-      "title": "FutureOS",
-      "author": "FutureApollo765",
-      "sharedAt": "2026-11-17T19:46:24.000Z",
-      "thumbnail": "./assets/projects/953460273.webp?v=43d5877f75c7",
-      "embed": "https://turbowarp.org/953460273/embed?hqpen",
-      "details": "./assets/project-details/953460273.json?v=a6716c0f8205",
       "detailSections": [
         "instructions",
         "notesAndCredits"
