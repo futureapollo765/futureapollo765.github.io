@@ -212,7 +212,15 @@ export function mountStudies() {
     root.style.setProperty("--study-distance",pinned ? Math.round(unit*end)+"px" : "0px");
     queue();
   }
-  new ResizeObserver(layout).observe(stage);
+  // Pinning changes the stage height. WebKit can notify us before the window
+  // resize event, so never resize the stage inside its own observation.
+  let layoutFrame = 0;
+  new ResizeObserver(() => {
+    if (!layoutFrame) layoutFrame = requestAnimationFrame(() => {
+      layoutFrame = 0;
+      layout();
+    });
+  }).observe(stage);
   new IntersectionObserver(()=>queue()).observe(root);
   // The tall section enters the viewport behind the fixed header. Gating this
   // listener on `near` leaves it asleep after that first reverse-entry event.
