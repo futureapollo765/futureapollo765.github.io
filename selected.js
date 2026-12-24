@@ -145,10 +145,9 @@ function makeLane(viewport, projects, large, speed, key) {
     const project = target instanceof Element ? target.closest("a") : null;
     setHover(project && viewport.contains(project) ? project : null);
   }
-  // Moving a row under a stationary mouse during page scroll isn't a hover.
-  viewport.addEventListener("pointermove", event => {
-    if (!down) updateHover(event, event.target);
-  });
+  function hover(event) {
+    if (!down && viewport.contains(event.target)) updateHover(event, event.target);
+  }
   viewport.addEventListener("pointerleave", () => setHover(null));
   viewport.addEventListener("pointerout", event => {
     if (hovered && !hovered.contains(event.relatedTarget)) setHover(null);
@@ -252,7 +251,7 @@ function makeLane(viewport, projects, large, speed, key) {
   viewport.addEventListener("dragstart", event => event.preventDefault());
   new ResizeObserver(measure).observe(viewport);
   measure();
-  return { move, setRunning };
+  return { move, setRunning, hover };
 }
 
 export function mountSelectedWork() {
@@ -292,6 +291,22 @@ export function mountSelectedWork() {
     if (row.length) lanes.push(makeLane(lower[i], row, false, i ? -22 : -30, `projects-${i + 1}`));
     else lower[i].hidden = true;
   });
+  // WebKit fires pointermove when scrolling brings a card under a stationary
+  // mouse. Compare window coordinates even outside this section. movementX/Y
+  // alone can be zero for genuine trackpad movement in WebKit.
+  let pointerX, pointerY;
+  function rememberPointer(event) {
+    pointerX = event.clientX;
+    pointerY = event.clientY;
+  }
+  window.addEventListener("wheel", rememberPointer, { capture: true, passive: true });
+  window.addEventListener("pointermove", event => {
+    if (event.pointerType === "touch") return;
+    const moved = pointerX === undefined ? event.movementX || event.movementY
+      : pointerX !== event.clientX || pointerY !== event.clientY;
+    rememberPointer(event);
+    if (moved && mount.contains(event.target)) lanes.forEach(lane => lane.hover(event));
+  }, { capture: true, passive: true });
   if (![featured, ...catalogRows].some(row => row.length > 1)) {
     mount.classList.add("sf-static-collection");
     return;
