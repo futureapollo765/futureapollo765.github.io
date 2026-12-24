@@ -170,16 +170,19 @@ export function mountTimeline() {
   let header = 0;
   let active = -1;
   let frame = 0;
-  let indicatorReady = false;
+  let indicatedButton = null;
 
   function indicateYear() {
     const button = yearButtons.find(button => Number(button.textContent) === nodes[active]?.year);
-    if (!button) return;
-    yearIndicator.style.transition = indicatorReady ? "" : "none";
-    yearIndicator.style.transform = `translate(${button.offsetLeft}px, ${button.offsetTop + button.offsetHeight - 1}px)`;
-    yearIndicator.style.width = button.offsetWidth + "px";
+    if (!button || button === indicatedButton) return;
+    // Scale a fixed one-pixel line from its left edge, even across wrapped rows.
+    const x = button.offsetLeft;
+    const y = button.offsetTop + button.offsetHeight - 1;
+    const width = button.offsetWidth;
+    yearIndicator.style.transition = indicatedButton ? "" : "none";
+    yearIndicator.style.transform = `translate(${x}px, ${y}px) scaleX(${width})`;
     yearIndicator.style.opacity = "1";
-    indicatorReady = true;
+    indicatedButton = button;
   }
 
   function position(i) {
@@ -224,7 +227,7 @@ export function mountTimeline() {
   function measure() {
     if (!section.offsetWidth) return;
     header = parseFloat(getComputedStyle(section).getPropertyValue("--header")) || 0;
-    indicatorReady = false;
+    indicatedButton = null;
     // Read height in the same resize pass as the other sections. WebKit can
     // deliver a height media-query change after the page has restored its spot.
     pinned = innerHeight >= 680 && !reduce.matches && !document.documentElement.classList.contains("motion-paused");

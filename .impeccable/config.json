@@ -38,6 +38,15 @@
         ],
         "createdAt": "2026-12-24T14:27:45.449Z",
         "reason": "Design review: the scan line is part of the temporary loading animation. No text or reading content moves with it."
+      },
+      {
+        "rule": "undersized-ui-text",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-24T17:34:39.138Z",
+        "reason": "Browser review: the hero 765 uses .52em of a responsive heading, not a 16px default. Chrome, WebKit and Firefox measured 23.4 to 83.2px in ten viewport sizes. The separate visible header number was at least 16px."
       }
     ]
   }

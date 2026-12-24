@@ -47,7 +47,18 @@
   font-weight: 510;
 }
 .tl-years { display: flex; position:relative; flex-wrap: wrap; gap: 2px 5px; }
-.tl-year-indicator { position:absolute; top:0; left:0; height:1px; background:var(--tl-ink); opacity:0; pointer-events:none; transition:transform .62s cubic-bezier(.2,.8,.2,1), width .62s cubic-bezier(.2,.8,.2,1); }
+.tl-year-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  background: var(--tl-ink);
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: left top;
+  transition: transform .62s cubic-bezier(.2,.8,.2,1);
+}
 .tl-years button, .tl-controls button {
   display: inline-grid;
   place-items: center;
