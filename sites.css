@@ -8,7 +8,7 @@
   grid-template-columns: minmax(0, 1fr);
   align-content: center;
   min-height: calc(100svh - var(--header));
-  padding: clamp(42px, 5vw, 86px) var(--gutter);
+  padding: clamp(42px, 5vw, 86px) var(--page-inset);
   scroll-margin-top: var(--header);
   color: var(--print);
   color-scheme: light;

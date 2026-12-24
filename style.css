@@ -12,6 +12,11 @@
   --paper: #101011;
   --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   --gutter: clamp(20px, 5vw, 88px);
+  /* The page paints to both edges. Only the reading area has a width limit. */
+  --page-width: 1920px;
+  --page-margin: max(0px, (100% - var(--page-width)) / 2);
+  --page-inset: calc(var(--page-margin) + var(--gutter));
+  --rail-bleed: clamp(0px, (100vw - var(--page-width)) / 2, 300px);
   background: var(--paper);
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -38,7 +43,7 @@ button { font: inherit; }
 .skip-link:focus { transform: none; }
 .site-header { position: sticky; z-index: 5; top: 0; background: var(--paper); border-bottom: 1px solid #ffffff21; }
 .header-inner {
-  max-width: 1920px; height: 78px; margin: auto; padding: 0 var(--gutter);
+  height: 78px; padding: 0 var(--page-inset);
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
 }
 .brand { display: inline-flex; align-items: center; gap: 12px; width: fit-content; font-weight: 640; letter-spacing: -.045em; font-size: 19px; }
@@ -52,9 +57,35 @@ button { font: inherit; }
 .profile-link { justify-self: end; gap: 7px; }
 .profile-link .icon { width: 14px; height: 14px; }
 .profile-link:hover { text-decoration: underline; text-underline-offset: 4px; }
-.home-view { max-width: 1920px; margin-inline: auto; }
+/* Ease from transparent to opaque along a half-cosine curve. The fade starts
+   inside the gutter so it grows smoothly as the viewport passes 1920px. */
+@media (min-width: 1792px) {
+  .sf-lane, .tl-window {
+    width: 100%;
+    max-width: calc(var(--page-width) + 2 * var(--rail-bleed));
+    margin-inline: auto;
+    --fade: clamp(0px, (100vw - var(--page-width)) / 2 + 64px, 364px);
+    --ramp: transparent 0,
+      rgb(0 0 0 / .024) calc(.1 * var(--fade)),
+      rgb(0 0 0 / .095) calc(.2 * var(--fade)),
+      rgb(0 0 0 / .206) calc(.3 * var(--fade)),
+      rgb(0 0 0 / .345) calc(.4 * var(--fade)),
+      rgb(0 0 0 / .500) calc(.5 * var(--fade)),
+      rgb(0 0 0 / .655) calc(.6 * var(--fade)),
+      rgb(0 0 0 / .794) calc(.7 * var(--fade)),
+      rgb(0 0 0 / .905) calc(.8 * var(--fade)),
+      rgb(0 0 0 / .976) calc(.9 * var(--fade)),
+      #000 var(--fade);
+    --rail-mask: linear-gradient(to right, var(--ramp)), linear-gradient(to left, var(--ramp));
+    -webkit-mask-image: var(--rail-mask);
+    -webkit-mask-composite: source-in;
+    mask-image: var(--rail-mask);
+    mask-composite: intersect;
+  }
+  .sf-lane { padding-inline: var(--rail-bleed); }
+}
 .hero {
-  padding: 28px var(--gutter) 26px;
+  padding: 28px var(--page-inset) 26px;
   flex: 1; min-height: 0;
   display: grid; grid-template-columns: .83fr 1.17fr;
   align-items: center; position: relative; isolation: isolate;
@@ -196,7 +227,7 @@ button { font: inherit; }
 .instrument:has(.orbit-object:focus-visible) .drag-hint { display: none; }
 .scene-controls {
   display: flex; align-items: center; justify-content: space-between;
-  margin: 0 var(--gutter) 14px; gap: 22px;
+  margin: 0 var(--page-inset) 14px; gap: 22px;
 }
 .scroll-cue {
   display: flex; gap: 10px; align-items: center; color: #c7c7c3; background: none;

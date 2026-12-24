@@ -1,5 +1,5 @@
 .projects-view {
-  --edge: var(--gutter, 5vw);
+  --edge: var(--page-inset);
   position: relative;
   color: var(--ink, #f2f2ef);
 }

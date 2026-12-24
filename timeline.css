@@ -30,7 +30,7 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 20px;
-  margin-inline: var(--gutter, 5vw);
+  margin-inline: var(--page-inset);
 }
 .tl-kicker {
   margin: 0 0 11px;
@@ -84,7 +84,7 @@
   width: max-content;
   gap: var(--tl-gap);
   margin: 0;
-  padding: 5px var(--gutter, 5vw) 8px;
+  padding: 5px calc(var(--gutter) + var(--rail-bleed)) 8px;
   list-style: none;
 }
 .tl-milestone {
