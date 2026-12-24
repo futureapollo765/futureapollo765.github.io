@@ -170,6 +170,9 @@ button { font: inherit; }
 }
 
 :root { --header: 79px; }
+/* Home restores each section's progress on resize. A second scroll anchor
+   can shift the page again when a pinned section changes height in Firefox. */
+.home-view { overflow-anchor: none; }
 .home-sequence { position: relative; }
 .home-sequence::after { content: ""; display: block; height: calc(var(--index-count,0) * clamp(300px,43svh,490px)); }
 .home-sequence.no-favorites::after { height: 0; }
@@ -237,23 +240,33 @@ button { font: inherit; }
   .scene-controls { margin-bottom: 6px; }
   .eyebrow { margin-bottom: 14px; }
 }
-@media (min-width: 681px) and (max-width: 780px) {
+@media (min-width: 681px) and (max-width: 900px) {
   .header-actions { gap: 12px; }
   .main-nav { gap: 16px; }
   .main-nav a { gap: 6px; }
 }
-@media (max-width: 430px) {
+@media (min-width: 681px) and (max-width: 790px) {
+  .header-inner { grid-template-columns: auto 1fr auto; column-gap: 12px; }
+  .brand { gap: 9px; font-size: 16px; }
+  .main-nav { justify-content: center; }
+  .header-actions, .main-nav { gap: 10px; }
+  .main-nav a, .profile-link { gap: 5px; font-size: 13px; }
+}
+@media (max-width: 515px) {
   .header-inner { gap: 6px; }
   .main-nav { gap: 10px; }
   .main-nav a { gap: 4px; }
-}
-@media (max-width: 399px) {
-  .header-inner { padding-inline: 16px; }
   .brand { gap: 7px; font-size: 14px; }
   .brand img { width: 20px; height: 20px; }
 }
-@media (max-width: 374px) {
+@media (max-width: 459px) {
+  .header-inner { grid-template-columns: 1fr auto 1fr; }
   .brand > span { display: none; }
+}
+@media (max-width: 349px) {
+  .header-inner { padding-inline: 10px; gap: 4px; }
+  .main-nav { gap: 5px; }
+  .main-nav a { gap: 3px; }
 }
 @media (max-height: 700px) {
   .home-stage { height: calc(100svh - var(--header)); min-height: 410px; }

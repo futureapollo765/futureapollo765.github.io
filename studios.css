@@ -1,0 +1,141 @@
+#studios {
+  --studios-ease: cubic-bezier(.2, .76, .22, 1);
+  scroll-margin-top: var(--header);
+  padding: clamp(44px, 4.6vw, 86px) var(--page-inset) clamp(60px, 6vw, 108px);
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+}
+#studios:focus { outline: none; }
+.studios-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: clamp(30px, 3.5vw, 62px);
+}
+#studios-title {
+  margin-left: -.045em;
+  font-size: clamp(38px, 6.1vw, 110px);
+  line-height: .98;
+  letter-spacing: -.07em;
+  font-weight: 510;
+}
+.studios-tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid #505052;
+}
+.studios-tabs::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  width: 50%;
+  height: 2px;
+  background: var(--ink);
+  pointer-events: none;
+}
+.studios-tabs:has(#curating-tab[aria-selected="true"])::after { transform: translateX(100%); }
+.studios-tabs button {
+  min-height: 48px;
+  border: 0;
+  padding: 10px clamp(12px, 1.4vw, 24px);
+  background: none;
+  color: var(--muted);
+  font-size: clamp(16px, 1.25vw, 22px);
+  font-weight: 500;
+  letter-spacing: -.025em;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.studios-tabs button:is([aria-selected="true"], :hover, :focus-visible) { color: var(--ink); }
+.studios-tabs span {
+  margin-left: 4px;
+  vertical-align: .28em;
+  font: 12px/1 var(--mono);
+  letter-spacing: .02em;
+}
+.studios-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.studios-list li { border-bottom: 1px solid #3b3b3d; }
+.studios-list li:nth-child(-n+2) { border-top: 1px solid #3b3b3d; }
+.studios-list a {
+  position: relative;
+  display: grid;
+  grid-template-columns: clamp(85px, 8vw, 148px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(16px, 1.6vw, 30px);
+  height: 100%;
+  padding-block: clamp(14px, 1.2vw, 22px);
+  font-size: clamp(20px, 1.8vw, 34px);
+  line-height: 1.15;
+  font-weight: 500;
+  letter-spacing: -.04em;
+  overflow-wrap: anywhere;
+  scroll-margin-top: calc(var(--header) + 12px);
+}
+.studios-list a::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 1px;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.studios-art {
+  display: block;
+  overflow: hidden;
+  border-radius: 4px;
+  aspect-ratio: 20 / 13;
+  background: #080809;
+}
+.studios-art :is(img, canvas) { display: block; width: 100%; height: 100%; object-fit: contain; }
+.studios-list .redirect-icon {
+  width: 32px;
+  height: 32px;
+  padding: 4px;
+  color: var(--muted);
+  border-radius: 50%;
+}
+.studios-list a:is(:hover, :focus-visible) .redirect-icon { background: var(--ink); color: var(--paper); }
+.studios-list a:is(:hover, :focus-visible)::after { transform: scaleX(1); }
+
+@media (max-width: 850px) {
+  .studios-list { grid-template-columns: minmax(0, 1fr); }
+  .studios-list li:nth-child(2) { border-top: 0; }
+  .studios-list a { grid-template-columns: clamp(72px, 16vw, 100px) minmax(0, 1fr) auto; }
+}
+@media (max-width: 680px) {
+  .studios-heading { display: block; margin-bottom: 10px; }
+  #studios-title { margin-bottom: 20px; font-size: clamp(36px, 10vw, 60px); }
+  .studios-tabs button { padding-inline: 4px; }
+  .studios-list li:first-child { border-top: 0; }
+  .studios-list a { gap: 12px; font-size: clamp(17px, 4.8vw, 22px); padding-block: 12px; }
+  .studios-list .redirect-icon { width: 26px; height: 26px; padding: 2px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.motion-paused) .studios-tabs::after,
+  html:not(.motion-paused) .studios-list a::after,
+  html:not(.motion-paused) .studios-art > * { transition: transform .42s var(--studios-ease); }
+  html:not(.motion-paused) .studios-list a:is(:hover, :focus-visible) .studios-art > * { transform: scale(1.055); }
+  html:not(.motion-paused) .studios-tabs button,
+  html:not(.motion-paused) .studios-list .redirect-icon { transition: color .22s, background-color .22s; }
+  #studios-curating { --studios-direction: 14px; }
+  /* Only animate a newly displayed list. Resuming motion leaves it in place. */
+  html:not(.motion-paused) .studios-list {
+    transition: opacity .28s, transform .36s var(--studios-ease);
+  }
+  @starting-style {
+    html:not(.motion-paused) .studios-list {
+      opacity: 0;
+      transform: translateX(var(--studios-direction, -14px));
+    }
+  }
+}

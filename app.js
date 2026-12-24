@@ -1,5 +1,6 @@
 import { enterHome, rememberHome, restoreHome } from "./home-motion.js";
 import { mountSelectedWork } from "./selected.js";
+import { mountStudios } from "./studios.js";
 import { mountSites } from "./sites.js";
 import { showProjectView, hideProjectView, hasMapPhotoFlight } from "./projects.js";
 import { presentRoute } from "./transition.js";
@@ -13,6 +14,7 @@ const home = document.querySelector("#home-view");
 const gallery = document.querySelector("#projects-view");
 const content = document.querySelector("#main-content");
 const nav = document.querySelectorAll("[data-nav]");
+const studios = document.getElementById("studios");
 const sites = document.getElementById("sites");
 const header = document.querySelector(".site-header");
 let currentView;
@@ -21,19 +23,25 @@ let pendingHomeProject = null;
 let pendingMedia = null;
 
 mountSelectedWork();
+mountStudios(studios);
 mountSites(sites);
 const restoreStudy = mountStudies();
 mountTimeline();
 const interruptScroll = mountScrollMotion();
 
 function updateNav() {
-  const top = currentView === "home" ? sites.getBoundingClientRect().top : Infinity;
-  const inSites = top <= innerHeight * .45;
-  const next = inSites ? "sites" : currentView;
+  let next = currentView;
+  if (currentView === "home") {
+    // Keep Studios current even if the next section fits on a tall display.
+    const box = studios.getBoundingClientRect();
+    const line = Math.min(innerHeight * .45, header.offsetHeight + box.height / 2);
+    if (sites.getBoundingClientRect().top <= line) next = "sites";
+    else if (box.top <= line) next = "studios";
+  }
   if (next === activeNav) return;
   activeNav = next;
   nav.forEach(link => {
-    if (link.dataset.nav === next) link.setAttribute("aria-current", inSites ? "location" : "page");
+    if (link.dataset.nav === next) link.setAttribute("aria-current", next === currentView ? "page" : "location");
     else link.removeAttribute("aria-current");
   });
 }
@@ -119,12 +127,12 @@ function renderRoute() {
       }
     }
     enterHome();
-    if (["project-studies","project-timeline","selected-work","sites"].includes(page) && !(changed && history.state?.studioHome)) {
+    if (["project-studies","project-timeline","selected-work","studios","sites"].includes(page) && !(changed && history.state?.studioHome)) {
       const section = document.getElementById(page);
       if (section.hidden) location.replace("#projects");
       else requestAnimationFrame(() => {
         if (location.hash !== "#" + page) return;
-        if (section === sites) section.focus({ preventScroll: true });
+        if (section === sites || section === studios) section.focus({ preventScroll: true });
         section.scrollIntoView({ block: "start" });
       });
     }
