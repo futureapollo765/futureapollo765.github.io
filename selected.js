@@ -1,4 +1,5 @@
 import { favorites, projects } from "./project-data.js";
+import { addVersionBadge } from "./project-versions.js";
 import { redirectIcon } from "./icons.js";
 
 const svg = path => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="${path}"/></svg>`;
@@ -9,7 +10,8 @@ function projectCard(project, large) {
   link.className = large ? "sf-poster" : "sf-tile";
   link.href = `#projects/${project.id}`;
   link.draggable = false;
-  link.setAttribute("aria-label", `Open ${project.title}${project.author ? ` by ${project.author}` : ""}`);
+  const versions = project.group ? `, ${project.group.versions.length} versions` : "";
+  link.setAttribute("aria-label", `Open ${project.title}${project.author ? ` by ${project.author}` : ""}${versions}`);
 
   const art = document.createElement("span");
   art.className = "sf-art";
@@ -22,6 +24,7 @@ function projectCard(project, large) {
   image.decoding = "async";
   image.draggable = false;
   art.append(image);
+  addVersionBadge(art, project);
   link.append(art);
 
   const caption = document.createElement("span");

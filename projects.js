@@ -1,4 +1,5 @@
-import { projects, findProject } from "./project-data.js";
+import { projects, findProject, latestProject } from "./project-data.js";
+import { addVersionBadge, updateVersionPicker } from "./project-versions.js";
 import { mountMapSurface } from "./map-surface.js";
 import { redirectIcon } from "./icons.js";
 
@@ -20,8 +21,8 @@ const dragResponse = 42; // Damping rate per second.
 const routeFor = (project) => `#projects/${project.id}`;
 const tiles = new Map();
 // Place a varied group of the studio's actual projects in the opening chunk.
-// The remaining catalog is spread out so nearby tiles rarely repeat the
-// consecutive covers of a single version series. The picker retains API order.
+// A pick can refer to an older version. Resolve it to its current cover
+// before spreading the remaining catalog out across the map.
 const openingIds = [
   1214545266, 953460273, 1393202928, 1388418319,
   1334587822, 1406787990, 1378633467, 1088597897,
@@ -29,8 +30,9 @@ const openingIds = [
   1022807402, 1308628024, 926613453, 899507716,
 ];
 const byId = new Map(projects.map((project) => [project.id, project]));
-const studioPicks = openingIds.map((id) => byId.get(id)).filter(Boolean);
-const otherProjects = projects.filter((project) => !openingIds.includes(project.id));
+const studioPicks = new Set(openingIds.map(id => latestProject(findProject(id)))
+  .filter(project => project && byId.has(project.id)));
+const otherProjects = projects.filter(project => !studioPicks.has(project));
 const spread = (id) => Math.imul(id ^ (id >>> 16), 2654435761) >>> 0;
 const mapProjects = [...studioPicks, ...otherProjects.sort((a, b) => spread(a.id) - spread(b.id))];
 const camera = { x: projects.length > 1 ? 1.55 : 0, y: projects.length > 1 ? 1.3 : 0, zoom: 1 };
@@ -61,8 +63,9 @@ function visibleProjectTile(project) {
   const field = viewport.getBoundingClientRect();
   const cx = field.left + field.width / 2, cy = field.top + field.height / 2;
   let best = null, bestDistance = Infinity;
+  const route = routeFor(latestProject(project));
   for (const tile of tiles.values()) {
-    if (tile.hash !== routeFor(project)) continue;
+    if (tile.hash !== route) continue;
     const box = tile.getBoundingClientRect();
     if (box.right <= field.left || box.left >= field.right || box.bottom <= field.top || box.top >= field.bottom) continue;
     const distance = Math.hypot(box.x + box.width / 2 - cx, box.y + box.height / 2 - cy);
@@ -77,7 +80,7 @@ export function hasMapPhotoFlight(nextViewKey) {
   if (root.hidden || !canMove() || !viewport) return false;
   if (nextViewKey === "projects") {
     if (!focusedProject || detail.hidden || dialog?.open) return false;
-    return Boolean(selectedCell ? tiles.has(selectedCell) : mapProjects.includes(focusedProject));
+    return Boolean(selectedCell ? tiles.has(selectedCell) : mapProjects.includes(latestProject(focusedProject)));
   }
   if (!nextViewKey.startsWith("project/") || mapView.hidden || focusedProject) return false;
   const project = byId.get(Number(nextViewKey.slice("project/".length)));
@@ -167,7 +170,10 @@ function mount() {
   document.addEventListener("pointercancel", () => { detailPress = null; });
   document.addEventListener("click", clickOutsidePhoto);
 
-  for (const project of projects) picker.add(new Option(project.title, String(project.id)));
+  for (const project of projects) {
+    const versions = project.group ? ` · ${project.group.versions.length} versions` : "";
+    picker.add(new Option(project.title + versions, String(project.id)));
+  }
   if (projects.length < 2) {
     viewport.dataset.static = "true";
     root.querySelector(".projects-move-tools").hidden = true;
@@ -195,7 +201,9 @@ function mount() {
     backToMap();
   });
   playLink.addEventListener("click", (event) => {
-    if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) pendingPlayer = focusedProject.id;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    pendingPlayer = focusedProject.id;
+    history.replaceState({ ...history.state, studioOpenedPlayer: pendingPlayer }, "", location.href);
   });
   root.querySelectorAll("[data-pan]").forEach((button) => {
     const [, dx, dy] = directions.find(([name]) => name === button.dataset.pan);
@@ -237,7 +245,7 @@ function mount() {
     if (!root.hidden && !mapView.hidden && (event.target === document.body || event.target.id === "main-content")) {
       mapKey(event);
     }
-    if (event.key === "Escape" && focusedProject && !dialog?.open && !root.hidden) {
+    if (event.key === "Escape" && focusedProject && !dialog?.open && !root.hidden && !event.target.closest("select")) {
       event.preventDefault();
       minimizeDetail();
     }
@@ -335,6 +343,8 @@ function createTile(project, key, depth) {
   label.className = "projects-tile-name";
   label.textContent = project.title;
   frame.append(image, open);
+  addVersionBadge(frame, project);
+  if (project.group) tile.setAttribute("aria-label", `${project.title}, ${project.group.versions.length} versions`);
   body.append(frame, label);
   tile.append(body);
   return tile;
@@ -782,14 +792,14 @@ function rememberThumbnail(tile) {
 }
 
 function backToMap() {
-  if (history.state?.studioMapFrom === focusedProject?.id) history.back();
+  if (history.state?.studioMapFrom === latestProject(focusedProject).id) history.back();
   else location.replace("#projects");
 }
 
 function minimizeDetail() {
   if (!focusedProject || dialog?.open || minimizing) return;
   minimizing = true;
-  if (history.state?.studioHomeFrom === focusedProject.id) history.back();
+  if (latestProject(findProject(history.state?.studioHomeFrom)) === latestProject(focusedProject)) history.back();
   else backToMap();
 }
 
@@ -829,7 +839,7 @@ function clickOutsidePhoto(event) {
 }
 
 function closePlayerRoute() {
-  if (history.state?.studioPlayerFrom === focusedProject.id) history.back();
+  if (history.state?.studioPlayerFrom === latestProject(focusedProject).id) history.back();
   else location.replace(routeFor(focusedProject));
 }
 
@@ -838,6 +848,7 @@ function renderPlayerText(panel, instructions, notes) {
     const box = panel.querySelector(selector);
     box.closest(".projects-player-section").hidden = !text;
     box.textContent = text;
+    box.scrollTop = 0;
   }
   panel.hidden = !instructions && !notes;
 }
@@ -860,13 +871,13 @@ async function loadPlayerDetails(project, panel, signal) {
     if (data.id !== project.id || typeof data.instructions !== "string" || typeof data.notesAndCredits !== "string") {
       throw new Error("Unexpected project details");
     }
-    renderPlayerText(panel, data.instructions.trim(), data.notesAndCredits.trim());
+    if (!signal.aborted) renderPlayerText(panel, data.instructions.trim(), data.notesAndCredits.trim());
   } catch {
     if (signal.aborted) return;
     panel.querySelector("[data-instructions]").textContent = "Instructions could not be loaded.";
     panel.querySelector("[data-notes]").textContent = "Visit the project on Scratch to read its notes and credits.";
   } finally {
-    panel.removeAttribute("aria-busy");
+    if (!signal.aborted) panel.removeAttribute("aria-busy");
   }
 }
 
@@ -874,7 +885,7 @@ function showPlayer(project) {
   if (dialog?.open && playerFrame?.dataset.project === String(project.id)) return;
   removePlayer();
   if (pendingPlayer === project.id) {
-    history.replaceState({ ...history.state, studioPlayerFrom: project.id }, "", location.href);
+    history.replaceState({ ...history.state, studioPlayerFrom: latestProject(project).id }, "", location.href);
     pendingPlayer = null;
   }
   dialog = document.createElement("dialog");
@@ -901,29 +912,46 @@ function showPlayer(project) {
       </div>
     </div>
     <div class="projects-player-footer"><a target="_blank" rel="noopener noreferrer">Open on Scratch ${redirectIcon}</a></div>`;
-  dialog.querySelector("strong").textContent = project.title;
-  dialog.querySelector(".projects-player-footer a").href = project.url;
   dialog.querySelector("button").addEventListener("click", closePlayerRoute);
   dialog.addEventListener("cancel", (event) => {
     event.preventDefault();
     closePlayerRoute();
   });
-  const loading = dialog.querySelector(".projects-player-loading");
-  playerFrame = document.createElement("iframe");
-  playerFrame.className = "projects-player-frame";
-  playerFrame.title = `${project.title} — TurboWarp player`;
-  playerFrame.dataset.project = project.id;
-  playerFrame.allow = "fullscreen; gamepad";
-  playerFrame.allowFullscreen = true;
-  playerFrame.setAttribute("scrolling", "no");
-  playerFrame.setAttribute("allowtransparency", "true");
-  playerFrame.addEventListener("load", () => loading.remove(), { once: true });
-  playerFrame.src = project.embed;
-  dialog.querySelector(".projects-player-stage").append(playerFrame);
   root.append(dialog);
+  renderPlayerVersion(project);
   dialog.showModal();
+}
+
+function renderPlayerVersion(project) {
+  detailsRequest?.abort();
+  // Replace the iframe so navigating between builds doesn't insert nested
+  // history entries or leave a previous TurboWarp runtime playing behind it.
+  playerFrame?.remove();
+  const footer = dialog.querySelector(".projects-player-footer");
+  dialog.querySelector("strong").textContent = project.title;
+  footer.querySelector("a").href = project.url;
+  updateVersionPicker(footer, project, switchVersion);
+  const loading = dialog.querySelector(".projects-player-loading");
+  loading.hidden = false;
+  const frame = document.createElement("iframe");
+  playerFrame = frame;
+  frame.className = "projects-player-frame";
+  frame.title = `${project.uploadTitle ?? project.title} — TurboWarp player`;
+  frame.dataset.project = project.id;
+  frame.allow = "fullscreen; gamepad";
+  frame.allowFullscreen = true;
+  frame.setAttribute("scrolling", "no");
+  frame.setAttribute("allowtransparency", "true");
+  frame.addEventListener("load", () => {
+    if (playerFrame === frame) loading.hidden = true;
+  }, { once: true });
+  frame.src = project.embed;
+  dialog.querySelector(".projects-player-stage").append(frame);
+  dialog.querySelector(".projects-player-body").scrollTop = 0;
+  const panel = dialog.querySelector(".projects-player-details");
+  panel.setAttribute("aria-busy", "true");
   detailsRequest = new AbortController();
-  loadPlayerDetails(project, dialog.querySelector(".projects-player-details"), detailsRequest.signal);
+  loadPlayerDetails(project, panel, detailsRequest.signal);
 }
 
 function removePlayer(restoreFocus = false) {
@@ -1019,6 +1047,25 @@ function assembleMap() {
   }
 }
 
+function renderVersion(project) {
+  focusedProject = project;
+  detailImage.src = project.thumbnail;
+  detailTitle.textContent = project.title;
+  sourceLink.href = project.url;
+  playLink.href = routeFor(project) + "/play";
+  updateVersionPicker(detailTitle.parentElement, project, switchVersion);
+}
+
+function switchVersion(project) {
+  if (!project?.group || project === focusedProject || project.group !== focusedProject?.group) return;
+  // This is a selection inside the same project. Keep the original map
+  // position and history entry while making the chosen version shareable.
+  history.replaceState(history.state, "", routeFor(project) + (dialog?.open ? "/play" : ""));
+  renderVersion(project);
+  if (dialog?.open) renderPlayerVersion(project);
+  else if (canMove()) detailImage.animate([{opacity:.55}, {opacity:1}], {duration:220, easing:"ease-out"});
+}
+
 function openDetail(project) {
   if (mapExit) finishMapExit();
   clearReturnPhoto();
@@ -1028,16 +1075,16 @@ function openDetail(project) {
     detailImage.alt = "";
     detail.querySelector(".projects-detail-body").prepend(detailImage);
   }
-  detailImage.src = project.thumbnail;
   detailImage.getAnimations().forEach(animation => animation.cancel());
-  focusedProject = project;
-  selectedId = project.id;
-  const fromMap = pendingDetail === project.id;
+  renderVersion(project);
+  const primary = latestProject(project);
+  selectedId = primary.id;
+  const fromMap = pendingDetail === primary.id;
   if (fromMap) {
     selectedCell = entryCell;
-    history.replaceState({ ...history.state, studioMapFrom: project.id, studioMapCell: selectedCell, studioMapCamera: { ...camera } }, "", location.href);
+    history.replaceState({ ...history.state, studioMapFrom: primary.id, studioMapCell: selectedCell, studioMapCamera: { ...camera } }, "", location.href);
     pendingDetail = null;
-  } else if (history.state?.studioMapFrom === project.id && Number.isFinite(history.state.studioMapCamera?.x) && Number.isFinite(history.state.studioMapCamera?.y)) {
+  } else if (history.state?.studioMapFrom === primary.id && Number.isFinite(history.state.studioMapCamera?.x) && Number.isFinite(history.state.studioMapCamera?.y)) {
     const source = visibleProjectTile(project);
     if (source) rememberThumbnail(source);
     Object.assign(camera, history.state.studioMapCamera);
@@ -1045,7 +1092,7 @@ function openDetail(project) {
     selectedCell = history.state.studioMapCell;
   } else {
     selectedCell = null;
-    centerOn(mapProjects.indexOf(project));
+    centerOn(mapProjects.indexOf(primary));
   }
   stopCoasting();
   cancelDrag();
@@ -1056,9 +1103,6 @@ function openDetail(project) {
   detail.hidden = false;
   root.setAttribute("aria-labelledby", "projects-detail-title");
   detailTitle.id = "projects-detail-title";
-  detailTitle.textContent = project.title;
-  sourceLink.href = project.url;
-  playLink.href = routeFor(project) + "/play";
   detailTitle.focus({ preventScroll: true });
   if (flightReady) {
     const target = detailImage.getBoundingClientRect();
@@ -1077,8 +1121,15 @@ export function showProjectView(id, play = false) {
   minimizing = false;
   if (!viewport) mount();
   root.hidden = false;
-  const project = findProject(id);
+  let project = findProject(id);
   if (project) {
+    // Back/close returns to the preview that opened this player. Carry any
+    // selection made inside it over to that entry, including its URL.
+    if (!play && dialog?.open && history.state?.studioOpenedPlayer === project.id &&
+        project.group && project.group === focusedProject?.group && project !== focusedProject) {
+      project = focusedProject;
+      history.replaceState({ ...history.state, studioOpenedPlayer: project.id }, "", routeFor(project));
+    }
     if (focusedProject !== project || detail.hidden) openDetail(project);
     if (play) showPlayer(project);
     else removePlayer(true);

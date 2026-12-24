@@ -4,7 +4,7 @@ import { mountSites } from "./sites.js";
 import { showProjectView, hideProjectView, hasMapPhotoFlight } from "./projects.js";
 import { presentRoute } from "./transition.js";
 import { captureIndexFlight } from "./index-flight.js";
-import { findProject } from "./project-data.js";
+import { findProject, latestProject } from "./project-data.js";
 import { mountStudies } from "./studies.js";
 import { mountTimeline } from "./timeline.js";
 import { mountScrollMotion } from "./scroll-motion.js";
@@ -121,7 +121,7 @@ function navigate() {
   pendingHomeProject = pendingMedia = null;
   let viewKey = "home";
   if (page === "projects") {
-    const project = findProject(id);
+    const project = latestProject(findProject(id));
     viewKey = project ? "project/" + project.id : "projects";
   }
   const unfold = captureIndexFlight(viewKey);

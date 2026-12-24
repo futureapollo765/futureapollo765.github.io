@@ -1,4 +1,4 @@
-import { projects } from "./project-data.js";
+import { findProject } from "./project-data.js";
 import { redirectIcon } from "./icons.js";
 import { interruptScrollMotion } from "./scroll-motion.js";
 
@@ -35,7 +35,8 @@ export function mountStudies() {
   const root = document.querySelector("#project-studies");
   if (!root || root.childElementCount) return;
   const records = chapters.flatMap(entry => {
-    const project = projects.find(item => item.id === entry.id);
+    // A recorded study demonstrates one specific release.
+    const project = findProject(entry.id);
     return project ? [{...entry, project}] : [];
   });
   if (!records.length) { root.hidden = true; return; }
@@ -60,16 +61,17 @@ export function mountStudies() {
   let manual = 0, position = 0, manualFX = null, markerReady = false;
 
   const views = records.map(({project, field, copy, film}, i) => {
+    const title = project.uploadTitle ?? project.title;
     const item = document.createElement("article");
     item.className = "study-note";
     item.id = "study-note-" + project.id;
     item.innerHTML = `<p class="study-field"><span>${fmt(i+1)}</span> ${field}</p><h3></h3><p class="study-intro"></p><a class="study-open"><span>Open project</span>${redirectIcon}</a>`;
-    item.querySelector("h3").textContent = project.title;
+    item.querySelector("h3").textContent = title;
     item.querySelector(".study-intro").textContent = copy;
     const link = item.querySelector("a");
     link.href = "#projects/" + project.id;
     link.id = "study-open-" + project.id;
-    link.setAttribute("aria-label","Open " + project.title);
+    link.setAttribute("aria-label","Open " + title);
     notes.append(item);
     const art = document.createElement("a");
     art.className = "study-frame";
@@ -87,7 +89,7 @@ export function mountStudies() {
     label.className = "study-selector-label";
     label.textContent = fmt(i+1);
     button.append(label);
-    button.setAttribute("aria-label", "Show " + project.title + " study");
+    button.setAttribute("aria-label", "Show " + title + " study");
     button.setAttribute("aria-controls", item.id);
     button.addEventListener("click", () => choose(i));
     selector.append(button);

@@ -92,7 +92,7 @@
 .sf-static a { cursor: pointer; }
 .sf-poster { width: calc((100cqw - 2 * var(--sf-gap)) / 2.2); }
 .sf-tile { width: clamp(156px, 19vw, 340px); border-radius: 4px; }
-.sf-art { display: block; aspect-ratio: 1.66; overflow: hidden; }
+.sf-art { position: relative; display: block; aspect-ratio: 1.66; overflow: hidden; }
 .sf-art img {
   display: block;
   width: 100%;

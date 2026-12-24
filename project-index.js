@@ -72,7 +72,8 @@ export function mountProjectIndex(stage) {
       presentedProject=projectNumber;
       link.href = cover.href = "#projects/"+project.id;
       link.setAttribute("aria-label","Open "+project.title);
-      count.textContent = fmt(projectNumber)+" / "+fmt(entries.length);
+      count.textContent = fmt(projectNumber)+" / "+fmt(entries.length) +
+        (project.group ? " · "+project.group.versions.length+" versions" : "");
       plateNumber.textContent = fmt(projectNumber);
     }
     const mark = from+(to-from)*t;

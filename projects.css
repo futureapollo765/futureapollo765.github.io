@@ -138,6 +138,29 @@
   display: block;
 }
 
+.project-versions-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 7px;
+  border: 1px solid #ffffff38;
+  border-radius: 4px;
+  background: rgb(12 12 13 / .85);
+  color: #fff;
+  font: 500 11px/14px var(--mono, ui-monospace, monospace);
+  pointer-events: none;
+}
+.project-versions-badge svg { width: 14px; height: 14px; }
+.sf-poster .project-versions-badge {
+  top: clamp(8px, 1vw, 16px);
+  left: clamp(8px, 1vw, 16px);
+  padding: 7px 10px;
+  font-size: 12px;
+}
+
 .projects-tile img,
 .projects-photo-return {
   display: block;
@@ -406,10 +429,13 @@
 }
 
 .projects-detail-body {
-  width: min(calc(100vw - 2 * var(--edge)), 760px, max(320px, calc((100svh - 286px) * 1.3333)));
+  --reserved: 286px;
+  width: min(calc(100vw - 2 * var(--edge)), 760px, max(320px, calc((100svh - var(--reserved)) * 1.3333)));
   max-width: 100%;
   margin: auto;
 }
+
+.projects-detail-body:has(.projects-version) { --reserved: 344px; }
 
 .projects-detail-image {
   display: block;
@@ -438,6 +464,54 @@
   line-height: 1.08;
   font-weight: 500;
   letter-spacing: -.055em;
+}
+
+.projects-detail-caption:has(.projects-version) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.projects-detail-caption:has(.projects-version) .projects-detail-title { grid-column: 1 / -1; }
+
+.projects-version {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--ink, #f2f2ef);
+  cursor: pointer;
+}
+.projects-version .version-value {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.projects-version svg { flex: none; width: 16px; height: 16px; }
+.projects-version .version-count {
+  border-left: 1px solid #505054;
+  padding-left: 12px;
+  margin-left: 4px;
+  color: #aaa;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.projects-version:hover .version-value { text-decoration: underline; text-underline-offset: 4px; }
+.projects-version:has(select:focus-visible) { outline: 2px solid #fff; outline-offset: 2px; }
+.projects-player-footer .projects-version:has(select:focus-visible) { outline-offset: -2px; }
+.projects-version select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+  color-scheme: dark;
 }
 
 .projects-play {
@@ -648,6 +722,13 @@ html:has(.projects-player[open]) {
   justify-content: flex-end;
   padding-block: 0;
 }
+.projects-player-footer .projects-version { margin-right: auto; }
+.projects-player-footer a { flex: none; }
+@media (max-width: 540px), (max-height: 500px) {
+  .projects-version .version-count { display: none; }
+  .projects-version { font-size: 13px; gap: 5px; }
+  .projects-player-footer { padding-inline: 10px; gap: 8px; }
+}
 
 @media (max-width: 680px) {
   .projects-map-view {
@@ -689,6 +770,19 @@ html:has(.projects-player[open]) {
   .projects-map-heading h1 { font-size: 32px; white-space: nowrap; }
   .projects-picker select { width: 120px; }
   .projects-map-footer p { flex-basis: 100%; max-width: none; }
+}
+
+/* Keep the version menu and Play action beside the cover on landscape phones. */
+@media (min-width: 580px) and (max-height: 520px) {
+  .projects-detail:has(.projects-version) .projects-detail-bar { padding-block: 5px; }
+  .projects-detail-body:has(.projects-version) {
+    display: grid;
+    width: min(calc(100vw - 2 * var(--edge)), 780px);
+    grid-template-columns: minmax(0, min(46%, calc((100svh - 160px) * 4 / 3))) minmax(252px, 1fr);
+    align-items: center;
+    gap: 4vw;
+  }
+  .projects-detail-caption:has(.projects-version) { padding: 0; }
 }
 
 @media (hover: none) and (pointer: coarse) {
