@@ -16,7 +16,6 @@
   --page-width: 1920px;
   --page-margin: max(0px, (100% - var(--page-width)) / 2);
   --page-inset: calc(var(--page-margin) + var(--gutter));
-  --rail-bleed: clamp(0px, (100vw - var(--page-width)) / 2, 300px);
   background: var(--paper);
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -57,33 +56,6 @@ button { font: inherit; }
 .profile-link { justify-self: end; gap: 7px; }
 .profile-link .icon { width: 14px; height: 14px; }
 .profile-link:hover { text-decoration: underline; text-underline-offset: 4px; }
-/* Ease from transparent to opaque along a half-cosine curve. The fade starts
-   inside the gutter so it grows smoothly as the viewport passes 1920px. */
-@media (min-width: 1792px) {
-  .sf-lane, .tl-window {
-    width: 100%;
-    max-width: calc(var(--page-width) + 2 * var(--rail-bleed));
-    margin-inline: auto;
-    --fade: clamp(0px, (100vw - var(--page-width)) / 2 + 64px, 364px);
-    --ramp: transparent 0,
-      rgb(0 0 0 / .024) calc(.1 * var(--fade)),
-      rgb(0 0 0 / .095) calc(.2 * var(--fade)),
-      rgb(0 0 0 / .206) calc(.3 * var(--fade)),
-      rgb(0 0 0 / .345) calc(.4 * var(--fade)),
-      rgb(0 0 0 / .500) calc(.5 * var(--fade)),
-      rgb(0 0 0 / .655) calc(.6 * var(--fade)),
-      rgb(0 0 0 / .794) calc(.7 * var(--fade)),
-      rgb(0 0 0 / .905) calc(.8 * var(--fade)),
-      rgb(0 0 0 / .976) calc(.9 * var(--fade)),
-      #000 var(--fade);
-    --rail-mask: linear-gradient(to right, var(--ramp)), linear-gradient(to left, var(--ramp));
-    -webkit-mask-image: var(--rail-mask);
-    -webkit-mask-composite: source-in;
-    mask-image: var(--rail-mask);
-    mask-composite: intersect;
-  }
-  .sf-lane { padding-inline: var(--rail-bleed); }
-}
 .hero {
   padding: 28px var(--page-inset) 26px;
   flex: 1; min-height: 0;

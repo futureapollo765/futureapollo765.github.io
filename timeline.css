@@ -84,8 +84,8 @@
   display: flex;
   width: max-content;
   gap: var(--tl-gap);
-  margin: 0;
-  padding: 5px calc(var(--gutter) + var(--rail-bleed)) 8px;
+  margin: 0 auto;
+  padding: 5px var(--gutter) 8px;
   list-style: none;
 }
 .tl-milestone {

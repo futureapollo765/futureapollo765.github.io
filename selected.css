@@ -90,7 +90,8 @@
 .sf-lane.is-scrubbing, .sf-lane.is-scrubbing a { cursor: grabbing; }
 .sf-static-collection .sf-controls { display: none; }
 .sf-static a { cursor: pointer; }
-.sf-poster { width: calc((100cqw - 2 * var(--sf-gap)) / 2.2); }
+/* Keep the same poster size on wide displays and show more of the loop. */
+.sf-poster { width: calc((min(100cqw, var(--page-width)) - 2 * var(--sf-gap)) / 2.2); }
 .sf-tile { width: clamp(156px, 19vw, 340px); border-radius: 4px; }
 .sf-art { position: relative; display: block; aspect-ratio: 1.66; overflow: hidden; }
 .sf-art img {
