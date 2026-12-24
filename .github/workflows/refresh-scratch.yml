@@ -23,18 +23,29 @@ jobs:
         with:
           ref: main
       - name: Verify public metadata exports
-        run: python3 -B -m unittest discover -s tools -p test_refresh_scratch.py
+        run: python3 -B -m unittest discover -s tools -p 'test_*.py'
       - name: Fetch public projects, favorites, covers, and details
         run: python3 tools/refresh_scratch.py
-      - name: Commit changed catalog, covers, and details
+      - name: Fetch public studio lists and covers
+        id: studios
+        continue-on-error: true
+        run: python3 -B tools/refresh_studios.py
+      - name: Commit updated Scratch catalogs and assets
+        env:
+          STUDIOS: ${{ steps.studios.outcome }}
         run: |
           git add -- scratch-catalog.js assets/projects assets/project-details
+          if [ "$STUDIOS" = success ]; then
+            git add -- scratch-studios.js assets/studios
+          else
+            echo "::warning::Keeping the last complete studio lists and covers."
+          fi
           if git diff --cached --quiet; then
             echo "Scratch catalog is current."
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "Refresh shared Scratch projects and favorites"
+            git commit -m "Refresh Scratch projects, favorites and studios"
             git push origin HEAD:main
           fi
       - name: Rebuild the configured Pages branch when its published revision is behind
