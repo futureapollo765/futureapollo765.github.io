@@ -1,5 +1,6 @@
 import { enterHome, rememberHome, restoreHome } from "./home-motion.js";
 import { mountSelectedWork } from "./selected.js";
+import { mountSites } from "./sites.js";
 import { showProjectView, hideProjectView, hasMapPhotoFlight } from "./projects.js";
 import { presentRoute } from "./transition.js";
 import { captureIndexFlight } from "./index-flight.js";
@@ -12,14 +13,40 @@ const home = document.querySelector("#home-view");
 const gallery = document.querySelector("#projects-view");
 const content = document.querySelector("#main-content");
 const nav = document.querySelectorAll("[data-nav]");
+const sites = document.getElementById("sites");
+const header = document.querySelector(".site-header");
 let currentView;
+let activeNav;
+let atSitesStart = false;
 let pendingHomeProject = null;
 let pendingMedia = null;
 
 mountSelectedWork();
+mountSites(sites);
 const restoreStudy = mountStudies();
 mountTimeline();
 const interruptScroll = mountScrollMotion();
+
+function updateNav() {
+  const top = currentView === "home" ? sites.getBoundingClientRect().top : Infinity;
+  const inSites = top <= innerHeight * .45;
+  atSitesStart = inSites && Math.abs(top - header.offsetHeight) < 2;
+  const next = inSites ? "sites" : currentView;
+  if (next === activeNav) return;
+  activeNav = next;
+  nav.forEach(link => {
+    if (link.dataset.nav === next) link.setAttribute("aria-current", inSites ? "location" : "page");
+    else link.removeAttribute("aria-current");
+  });
+}
+
+window.addEventListener("scroll", updateNav, { passive: true });
+window.addEventListener("resize", () => {
+  // Earlier pinned sections change height on rotation. Keep a direct link
+  // aligned with its heading only while the visitor is still at that heading.
+  if (atSitesStart && location.hash === "#sites") sites.scrollIntoView({ block: "start" });
+  updateNav();
+});
 
 function renderRoute() {
   const [page, id, action] = location.hash.slice(1).split("/");
@@ -30,10 +57,7 @@ function renderRoute() {
 
   home.hidden = view !== "home";
   gallery.hidden = view !== "projects";
-  nav.forEach(link => {
-    if (link.dataset.nav === view) link.setAttribute("aria-current", "page");
-    else link.removeAttribute("aria-current");
-  });
+  updateNav();
 
   document.title = "FutureApollo765 — " + (view === "projects" ? "Projects" : "Home");
   if (changed && view === "projects") window.scrollTo(0, 0);
@@ -51,10 +75,14 @@ function renderRoute() {
       }
     }
     enterHome();
-    if (["project-studies","project-timeline","selected-work"].includes(page) && !(changed && history.state?.studioHome)) {
+    if (["project-studies","project-timeline","selected-work","sites"].includes(page) && !(changed && history.state?.studioHome)) {
       const section = document.getElementById(page);
       if (section.hidden) location.replace("#projects");
-      else requestAnimationFrame(() => section.scrollIntoView({ block: "start" }));
+      else requestAnimationFrame(() => {
+        if (location.hash !== "#" + page) return;
+        if (section === sites) section.focus({ preventScroll: true });
+        section.scrollIntoView({ block: "start" });
+      });
     }
   }
 }
@@ -76,10 +104,11 @@ document.querySelector(".skip-link").addEventListener("click", event => {
   event.preventDefault();
   content.focus();
 });
-for (const link of document.querySelectorAll(".site-header [href='#home']")) {
-  link.addEventListener("click", () => {
-    if (currentView === "home") {
+for (const link of document.querySelectorAll("[href='#home']")) {
+  link.addEventListener("click", event => {
+    if (currentView === "home" && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
       restoreHome(null, true);
+      if (sites.contains(link)) content.focus({ preventScroll: true });
     }
   });
 }

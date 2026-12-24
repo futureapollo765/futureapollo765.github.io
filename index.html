@@ -41,7 +41,7 @@
     })();
   </script>
   <meta name="theme-color" content="#101011">
-  <meta name="description" content="FutureApollo765’s personal showcase of interfaces and interactive projects built in Scratch.">
+  <meta name="description" content="Explore FutureApollo765’s interactive Scratch projects and websites, from a robot route planner to a 3D flight log.">
   <title>FutureApollo765 — Home</title>
   <link rel="icon" href="./assets/studio.svg" type="image/svg+xml">
   <link rel="preload" href="./assets/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -52,6 +52,7 @@
   <link rel="stylesheet" href="./studies.css">
   <link rel="stylesheet" href="./timeline.css">
   <link rel="stylesheet" href="./selected.css">
+  <link rel="stylesheet" href="./sites.css">
   <link rel="stylesheet" href="./projects.css">
   <link rel="stylesheet" href="./map-surface.css">
   <link rel="stylesheet" href="./loader.css" onerror="window.studioBoot.cancel()">
@@ -72,6 +73,7 @@
       <nav class="main-nav" aria-label="Main navigation">
         <a href="#home" data-nav="home" aria-current="page">Home</a>
         <a href="#projects" data-nav="projects">Projects</a>
+        <a href="#sites" data-nav="sites">Sites</a>
       </nav>
       <div class="header-actions">
         <button class="motion-toggle" type="button" aria-label="Pause motion" title="Pause motion">
@@ -91,7 +93,7 @@
         <div class="hero-copy">
           <p class="eyebrow"><span class="signal" aria-hidden="true"></span>Personal showcase</p>
           <h1 id="home-title" aria-label="FutureApollo765"><span class="word-line"><span>Future</span></span><span class="word-line"><span>Apollo<span class="hero-number">765</span></span></span></h1>
-          <p class="intro-copy">I explore interface design and creative coding through interactive projects in Scratch.</p>
+          <p class="intro-copy">I explore interface design and creative coding in Scratch and on the web.</p>
           <a class="explore" href="#projects">Explore projects <svg class="icon redirect-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
         </div>
         <figure class="instrument" aria-label="Interactive orbital assembly">
@@ -136,6 +138,60 @@
       <section id="project-timeline" aria-label="Project timeline"></section>
       <section class="featured" id="selected-work" aria-labelledby="featured-title" tabindex="-1">
         <div data-selected-work></div>
+      </section>
+      <section id="sites" aria-labelledby="sites-title" tabindex="-1">
+        <header class="sites-heading">
+          <h2 id="sites-title">GitHub Pages</h2>
+          <div class="sites-controls" hidden>
+            <span class="sites-position" role="status" aria-atomic="true"></span>
+            <button type="button" aria-label="Previous site preview" data-step="-1">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+            </button>
+            <button type="button" aria-label="Next site preview" data-step="1">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+            </button>
+          </div>
+        </header>
+        <div class="sites-gallery">
+          <div class="sites-list">
+            <a class="site-link" href="https://futureapollo765.github.io/phasmophobia-field-guide/en/" target="_blank" rel="noopener">
+              <div class="site-copy">
+                <h3>Phasmophobia Field Guide</h3>
+                <p>Identify ghosts by matching evidence and comparing footstep speeds.</p>
+              </div>
+              <div class="site-preview">
+                <img src="./assets/sites/phasmophobia.webp" width="1440" height="900" alt="Field Guide search and investigation tools beneath a moonlit house" loading="lazy" decoding="async">
+              </div>
+            </a>
+            <a class="site-link" href="https://futureapollo765.github.io/AirlinerStats/" target="_blank" rel="noopener">
+              <div class="site-copy">
+                <h3>AirlinerStats</h3>
+                <p>Log flights, trace routes on a 3D globe, and export a travel report.</p>
+              </div>
+              <div class="site-preview">
+                <img src="./assets/sites/airliner-stats.webp" width="1440" height="900" alt="AirlinerStats globe with a flight overview panel" loading="lazy" decoding="async">
+              </div>
+            </a>
+            <a class="site-link" href="https://futureapollo765.github.io/ftc-autonomous-planner/" target="_blank" rel="noopener">
+              <div class="site-copy">
+                <h3>FTC Autonomous Planner</h3>
+                <p>Plan a robot’s route on the FTC field and export it as Java code.</p>
+              </div>
+              <div class="site-preview">
+                <img src="./assets/sites/ftc-planner.webp" width="1440" height="900" alt="A curved autonomous route in the FTC field editor" loading="lazy" decoding="async">
+              </div>
+            </a>
+            <a class="site-link" href="https://futureapollo765.github.io/" rel="home">
+              <div class="site-copy">
+                <h3>FutureApollo765</h3>
+                <p>Browse my Scratch projects by release date or explore the interactive map.</p>
+              </div>
+              <div class="site-preview">
+                <img src="./assets/sites/portfolio.webp" width="1440" height="900" alt="Portfolio home with its silver orbital assembly" loading="lazy" decoding="async">
+              </div>
+            </a>
+          </div>
+        </div>
       </section>
     </section>
     <section id="projects-view" class="view projects-view" aria-labelledby="projects-title" hidden></section>

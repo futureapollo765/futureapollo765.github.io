@@ -60,7 +60,7 @@ export function refreshHomeMotion() {
 function updatePreference() {
   const next = !reduce.matches && !pausedByUser;
   const preserve = enabled !== next && !home.hidden && lastProgress !== -1;
-  const anchors = preserve ? [...home.querySelectorAll("#selected-work, .tl-stage, .studies-stage")].reverse() : [];
+  const anchors = preserve ? [...home.querySelectorAll("#sites, #selected-work, .tl-stage, .studies-stage")].reverse() : [];
   const anchor = anchors.find(node => node.offsetWidth && node.getBoundingClientRect().top < innerHeight * .7);
   const originalTop = anchor?.getBoundingClientRect().top;
   const pose = preserve ? index?.snapshot() : null;
