@@ -1,0 +1,44 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "instrument sans",
+        "files": [
+          "style.css"
+        ],
+        "createdAt": "2026-12-24T14:27:45.379Z",
+        "reason": "Design review: the portfolio uses the locally bundled Instrument Sans throughout. The Sites brief calls for preserving that established typeface."
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-24T14:27:45.402Z",
+        "reason": "Browser review: the Sites section uses responsive padding. At widths from 320 to 1440 px the smallest measured inset was 20 px."
+      },
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-24T14:27:45.427Z",
+        "reason": "Design review: the small moving mark inside the mouse icon demonstrates wheel scrolling. It conveys no live status and stops with motion paused."
+      },
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-24T14:27:45.449Z",
+        "reason": "Design review: the scan line is part of the temporary loading animation. No text or reading content moves with it."
+      }
+    ]
+  }
+}
