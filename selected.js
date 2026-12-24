@@ -72,11 +72,17 @@ function makeLane(viewport, projects, large, speed, key) {
   let width = 0;
   let position = 0;
   let keyboardFocused = false;
-  let hovered = false;
+  let hovered = null;
   let running = false;
   let carry = 0;
   let down = null;
   let suppressClickUntil = 0;
+
+  function paint() {
+    // Keep fractional pixels in the animation. WebKit rounds scrollLeft and
+    // may report a previous position while its scrolling thread catches up.
+    track.style.transform = `translate3d(${-position}px, 0, 0)`;
+  }
 
   function measure() {
     const nextWidth = original.getBoundingClientRect().width;
@@ -92,16 +98,23 @@ function makeLane(viewport, projects, large, speed, key) {
       while (track.children.length > copies) track.lastElementChild.remove();
     }
     position = width * (1 + phase);
-    viewport.scrollLeft = position;
+    paint();
+    if (keyboardFocused && original.contains(document.activeElement)) reveal(document.activeElement);
   }
 
   function advance(distance) {
-    // The browser can scroll the row when a link receives focus or a
-    // trackpad moves. Start from the visible position after either action.
-    const actual = viewport.scrollLeft;
-    if (Math.abs(actual - position) > 1) position = actual;
     position = width + modulo(position + distance - width, width);
-    viewport.scrollLeft = position;
+    paint();
+  }
+
+  function reveal(link) {
+    if (!width) return;
+    const card = link.getBoundingClientRect();
+    const frame = viewport.getBoundingClientRect();
+    // The original group has an extra copy on both sides. Keep the actual
+    // focused anchor on screen, including when wrapping from End to Home.
+    position += card.left + card.width / 2 - frame.left - frame.width / 2;
+    paint();
   }
 
   function move(deltaSeconds) {
@@ -118,20 +131,44 @@ function makeLane(viewport, projects, large, speed, key) {
     if (!enabled) carry = 0;
   }
 
+  function setHover(project) {
+    if (hovered === project) return;
+    hovered?.classList.remove("is-hovered");
+    hovered = project;
+    hovered?.classList.add("is-hovered");
+    if (hovered) carry = 0;
+  }
+
   function updateHover(event, target) {
     // Touch-generated pointer events must not leave a row stuck on hover.
     if (event.pointerType === "touch") return;
     const project = target instanceof Element ? target.closest("a") : null;
-    hovered = !!project && viewport.contains(project);
-    if (hovered) carry = 0;
+    setHover(project && viewport.contains(project) ? project : null);
   }
-  // Delegation also covers the repeated cards used by the seamless loop.
-  viewport.addEventListener("pointerover", event => updateHover(event, event.target));
-  viewport.addEventListener("pointerout", event => updateHover(event, event.relatedTarget));
+  // Moving a row under a stationary mouse during page scroll isn't a hover.
+  viewport.addEventListener("pointermove", event => {
+    if (!down) updateHover(event, event.target);
+  });
+  viewport.addEventListener("pointerleave", () => setHover(null));
+  viewport.addEventListener("pointerout", event => {
+    if (hovered && !hovered.contains(event.relatedTarget)) setHover(null);
+  });
+  window.addEventListener("blur", () => setHover(null));
+  viewport.addEventListener("wheel", event => {
+    if (!width || down || event.ctrlKey || event.metaKey || event.altKey) return;
+    const dx = event.deltaX || (event.shiftKey ? event.deltaY : 0);
+    if (!dx || (!event.shiftKey && Math.abs(dx) <= Math.abs(event.deltaY))) return;
+    if (event.cancelable) event.preventDefault();
+    carry = 0;
+    advance(dx * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewport.clientWidth : 1));
+  }, { passive: false });
 
   viewport.addEventListener("focusin", event => {
     keyboardFocused = event.target.matches(":focus-visible");
-    if (keyboardFocused) carry = 0;
+    if (keyboardFocused) {
+      carry = 0;
+      reveal(event.target);
+    }
   });
   viewport.addEventListener("focusout", event => {
     if (!viewport.contains(event.relatedTarget)) keyboardFocused = false;
@@ -149,16 +186,12 @@ function makeLane(viewport, projects, large, speed, key) {
     if (event.key === "End") next = projects.length - 1;
     const target = original.children[next];
     target.focus({ preventScroll: true });
-    const card = target.getBoundingClientRect();
-    const frame = viewport.getBoundingClientRect();
-    viewport.scrollLeft += card.left + card.width / 2 - frame.left - frame.width / 2;
-    position = viewport.scrollLeft;
   });
 
   viewport.addEventListener("pointerdown", event => {
     if (!width || down || !event.isPrimary || event.button !== 0) return;
     keyboardFocused = false;
-    if (event.pointerType === "touch") hovered = false;
+    if (event.pointerType === "touch") setHover(null);
     carry = 0;
     suppressClickUntil = 0;
     down = {
@@ -254,9 +287,9 @@ export function mountSelectedWork() {
   const lanes = [];
   if (featured.length) lanes.push(makeLane(upper, featured, true, 24, "favorites"));
   else upper.hidden = true;
-  // Decreasing scrollLeft moves the cards right; the final row drifts slower.
+  // Pixels per second. Both ribbons travel right, with a slower last row.
   catalogRows.forEach((row, i) => {
-    if (row.length) lanes.push(makeLane(lower[i], row, false, i ? -24 : -29, `projects-${i + 1}`));
+    if (row.length) lanes.push(makeLane(lower[i], row, false, i ? -22 : -30, `projects-${i + 1}`));
     else lower[i].hidden = true;
   });
   if (![featured, ...catalogRows].some(row => row.length > 1)) {
