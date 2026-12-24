@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import tempfile
 import time
 from urllib.error import HTTPError, URLError
@@ -19,6 +20,62 @@ USER = "FutureApollo765"
 API = "https://api.scratch.mit.edu"
 PREFIX = "export default "
 PAGE_SIZE = 40
+
+# Only complete version suffixes qualify. A bare year, "FutureOS SDK", and
+# remixes that happen to mention another project are separate works.
+VERSION_TITLE = re.compile(
+    r"(?P<name>.+?)\s*(?:[-_]\s*)?(?P<marker>(?:V|(?<![a-zA-Z])(?i:v(?:ersion)?))\s*)?"
+    r"(?P<number>\d+(?:\.\d+)*)(?:_(?P<edition>[\w -]+))?"
+)
+MAIN_VERSION = re.compile(r"^(?:current|beta) version\s*[:\-]\s*v?(\d+(?:\.\d+)+)\b", re.I | re.M)
+SERIES_ALIASES = {"satb": "Stone And the Broom", "thehills": "The Hills", "hills": "The Hills"}
+# The original explicitly directs visitors to V2. It isn't a rolling release.
+ORIGINALS = {1294673188}
+
+
+def version_groups(projects):
+    """Group the owner's uploads only. Keep every Scratch ID independently playable."""
+    series = {}
+    for project in projects:
+        title = project["title"].strip()
+        match = VERSION_TITLE.fullmatch(title)
+        if match and not match["marker"] and "." not in match["number"]:
+            match = None
+        name = match["name"].strip() if match else title
+        name = SERIES_ALIASES.get(name.casefold(), name)
+        key = " ".join(name.casefold().split())
+        bucket = series.setdefault(key, {"name": name, "main": [], "releases": []})
+        if match:
+            number = match["number"]
+            label = ("V" if match["marker"] else "") + number
+            if match["edition"]:
+                label += " · " + match["edition"].strip()
+            order = tuple(int(part) for part in number.split("."))
+        elif project["id"] in ORIGINALS:
+            label, order = "Original", ()
+        else:
+            bucket["main"].append(project)
+            continue
+        bucket["releases"].append((order, {"id": project["id"], "label": label}))
+
+    groups = []
+    for bucket in series.values():
+        mains = bucket["main"]
+        # Ambiguous duplicate titles don't establish a primary upload.
+        if len(mains) > 1 or not bucket["releases"]:
+            continue
+        releases = sorted(bucket["releases"], key=lambda entry: entry[0], reverse=True)
+        versions = [release for _, release in releases]
+        name = bucket["name"]
+        if mains:
+            main = mains[0]
+            name = main["title"].strip()
+            text = "\n".join(main.get(field) or "" for field in ("instructions", "description"))
+            found = MAIN_VERSION.search(text)
+            versions.insert(0, {"id": main["id"], "label": found[1] if found else ""})
+        if len(versions) > 1:
+            groups.append({"title": name, "versions": versions})
+    return groups
 
 
 def fetch(url):
@@ -166,6 +223,7 @@ def main():
         catalog = {
             "projects": [row["id"] for row in projects],
             "favorites": [row["id"] for row in favorites],
+            "groups": version_groups(projects),
             "items": items,
         }
         source = PREFIX + json.dumps(catalog, indent=2, ensure_ascii=False) + ";\n"
@@ -185,7 +243,8 @@ def main():
     for path in DETAILS.glob("*.json"):
         if path.stem.isdecimal() and path.name not in used_details:
             path.unlink()
-    print(f"Refreshed {len(projects)} shared projects, {len(favorites)} public favorites, and {len(items)} public detail files.")
+    count = len(projects) - sum(len(group["versions"]) - 1 for group in catalog["groups"])
+    print(f"Refreshed {len(projects)} uploads across {count} projects, {len(favorites)} public favorites, and {len(items)} public detail files.")
 
 
 if __name__ == "__main__":

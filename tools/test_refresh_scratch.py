@@ -10,6 +10,56 @@ from unittest.mock import patch
 import refresh_scratch as sync
 
 
+class VersionGroupTests(unittest.TestCase):
+    def groups(self, *titles):
+        return sync.version_groups([{"id": i, "title": title} for i, title in enumerate(titles, 1)])
+
+    def test_main_upload_wins_even_when_backups_are_newer_or_share_its_version(self):
+        groups = sync.version_groups([
+            {"id": 2, "title": "FutureOS0.2.6"},
+            {"id": 3, "title": "FutureOS0.2.3.1"},
+            {"id": 1, "title": "FutureOS", "description": "Last Updated: Dec 15\nCurrent Version: 0.2.6\nLogs"},
+            {"id": 4, "title": "FutureOS SDK"},
+            {"id": 5, "title": "Welcome to FutureOS"},
+        ])
+        self.assertEqual(groups, [{"title": "FutureOS", "versions": [
+            {"id": 1, "label": "0.2.6"}, {"id": 2, "label": "0.2.6"}, {"id": 3, "label": "0.2.3.1"},
+        ]}])
+
+    def test_numeric_latest_and_later_promotion_of_unversioned_main(self):
+        releases = ["NebulaOS0.9.0", "NebulaOS0.10.0", "NebulaOS0.2.0"]
+        group, = self.groups(*releases)
+        self.assertEqual([v["id"] for v in group["versions"]], [2, 1, 3])
+        group, = self.groups(*releases, "NebulaOS")
+        self.assertEqual([v["id"] for v in group["versions"]], [4, 2, 1, 3])
+        self.assertEqual(group["versions"][0]["label"], "")
+
+    def test_known_abbreviations_and_named_edition(self):
+        broom, hills = self.groups("SAtB3.1.3_Halloween", "Stone And the Broom", "SAtB3.1.6",
+                                   "TheHills0.0.3", "The Hills", "Hills0.0.1")
+        self.assertEqual(broom["title"], "Stone And the Broom")
+        self.assertEqual(broom["versions"][-1], {"id": 1, "label": "3.1.3 · Halloween"})
+        self.assertEqual(hills["title"], "The Hills")
+        self.assertEqual([v["id"] for v in hills["versions"]], [5, 4, 6])
+
+    def test_original_is_retained_behind_successor(self):
+        group, = sync.version_groups([
+            {"id": 1294673188, "title": "Liquid Glass"},
+            {"id": 1406787990, "title": "Liquid Glass V2"},
+            {"id": 3, "title": "Liquid Glass Button Animation"},
+        ])
+        self.assertEqual(group["versions"], [
+            {"id": 1406787990, "label": "V2"}, {"id": 1294673188, "label": "Original"},
+        ])
+
+    def test_generic_numbered_releases_and_ambiguous_names(self):
+        group, = self.groups("New project 2.9", "New project - v2.10", "New project Version 2.8")
+        self.assertEqual([v["id"] for v in group["versions"]], [2, 1, 3])
+        self.assertEqual(self.groups("Camp 2025", "Camp 2026", "Dev2025", "Dev2026",
+                                     "Project 1.0 remix", "Project 1.1 remix", "Only one V2",
+                                     "Ambiguous", "Ambiguous", "Ambiguous1.0"), [])
+
+
 class ScratchSyncTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
@@ -38,6 +88,24 @@ class ScratchSyncTests(unittest.TestCase):
 
     def payload(self, project_id=1):
         return json.loads((self.staging / "project-details" / f"{project_id}.json").read_text())
+
+    def test_sync_groups_only_owned_projects_and_keeps_every_original_route(self):
+        projects = [self.row(1, title="NebulaOS0.2.0"), self.row(2, title="NebulaOS0.1.0")]
+        external = self.row(3, title="NebulaOS0.3.0", author={"username": "OtherCreator"})
+        (self.assets / "3.webp").write_bytes(b"favorite cover")
+        with patch.object(sync, "listing", side_effect=[projects, [projects[1], external]]), \
+                patch.object(sync, "fetch", return_value=json.dumps(external).encode()), \
+                contextlib.redirect_stdout(io.StringIO()):
+            sync.main()
+        catalog = json.loads(self.catalog.read_text().removeprefix(sync.PREFIX).rstrip(";\n"))
+        self.assertEqual(catalog["projects"], [1, 2])
+        self.assertEqual(catalog["favorites"], [2, 3])
+        self.assertEqual(catalog["groups"], [{"title": "NebulaOS", "versions": [
+            {"id": 1, "label": "0.2.0"}, {"id": 2, "label": "0.1.0"},
+        ]}])
+        for i in (1, 2, 3):
+            self.assertEqual(sync.previous_items()[i]["embed"], f"https://turbowarp.org/{i}/embed?hqpen")
+            self.assertTrue((self.details / f"{i}.json").is_file())
 
     def test_owned_export_whitelists_text_without_extra_requests(self):
         row = self.row(project_token="DO_NOT_EXPORT_TOKEN", author={"profile": "DO_NOT_EXPORT_PROFILE"})
