@@ -69,6 +69,7 @@
 
 .tl-window {
   position: relative;
+  flex: none;
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-inline: contain;
@@ -198,7 +199,16 @@
   height: 14px;
   pointer-events: none;
 }
-.tl-empty { margin-inline: var(--gutter, 5vw); }
+.tl-empty { margin-inline: var(--page-inset); }
+/* Keep the dates, artwork and full captions together on short desktops.
+   The window scrolls horizontally and must never shrink over the captions. */
+@media (min-width: 781px) {
+  .tl-pinned .tl-stage { gap: clamp(14px, 2.3svh, 44px); padding-block: clamp(16px, 2.5svh, 46px); }
+  .tl-pinned .tl-header h2 { font-size: clamp(43px, min(5.8vw, 9svh), 105px); }
+  .tl-pinned .tl-year-mark { font-size: clamp(39px, min(4vw, 7svh), 76px); }
+  .tl-pinned .tl-milestone { width: clamp(260px, min(29vw, 51svh), 510px); }
+  .tl-pinned .tl-title { font-size: clamp(22px, min(2.1vw, 3.8svh), 39px); }
+}
 @media (max-width: 780px) {
   .tl-stage { gap: 20px; }
   .tl-header { align-items: flex-start; flex-direction: column; gap: 12px; }

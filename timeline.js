@@ -96,7 +96,7 @@ export function mountTimeline() {
           <button type="button" data-tl-prev aria-label="Previous milestone">${arrow(-1)}</button>
           <button type="button" data-tl-next aria-label="Next milestone">${arrow(1)}</button>
         </div>
-        <label class="tl-archive"><select aria-label="Browse all shared projects by date"><option value="">Browse all shared projects</option></select>${redirectIcon}</label>
+        <label class="tl-archive"><select aria-label="Browse all shared projects by date"><option value="">Browse projects</option></select>${redirectIcon}</label>
       </div>
     </div>`;
   const stage = section.querySelector(".tl-stage");
@@ -163,7 +163,7 @@ export function mountTimeline() {
   yearIndicator.setAttribute("aria-hidden", "true");
   yearNav.append(yearIndicator);
 
-  const tall = matchMedia("(min-height: 680px) and (prefers-reduced-motion: no-preference)");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   let pinned = false, controlledX = 0;
   let maxScroll = 0;
   let travel = 0;
@@ -209,7 +209,10 @@ export function mountTimeline() {
     frame = 0;
     if (!section.offsetWidth) return;
     if (pinned && travel) {
-      const progress = clamp((header - section.getBoundingClientRect().top) / travel, 1);
+      // WebKit rounds document scroll coordinates. Snap the subpixel
+      // remainder so End reaches the last card and disables Next reliably.
+      const offset = header - section.getBoundingClientRect().top;
+      const progress = offset <= 1 ? 0 : offset >= travel - 1 ? 1 : offset / travel;
       viewport.scrollLeft = progress * maxScroll;
       controlledX = viewport.scrollLeft;
     }
@@ -221,16 +224,21 @@ export function mountTimeline() {
   function measure() {
     if (!section.offsetWidth) return;
     header = parseFloat(getComputedStyle(section).getPropertyValue("--header")) || 0;
-    maxScroll = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
-    pinned = tall.matches && !document.documentElement.classList.contains("motion-paused") && maxScroll > 1;
+    indicatorReady = false;
+    // Read height in the same resize pass as the other sections. WebKit can
+    // deliver a height media-query change after the page has restored its spot.
+    pinned = innerHeight >= 680 && !reduce.matches && !document.documentElement.classList.contains("motion-paused");
     section.classList.toggle("tl-pinned", pinned);
-    // Never pin content taller than the screen (including browser zoom).
-    if (pinned && stage.scrollHeight > innerHeight - header + 2) {
+    // Pinned artwork scales with available height. Measure after applying
+    // that layout so horizontal scrolling still reaches the last milestone.
+    if (pinned && (stage.scrollHeight > stage.clientHeight + 2 || viewport.scrollWidth <= viewport.clientWidth + 1)) {
       pinned = false;
       section.classList.remove("tl-pinned");
     }
-    travel = pinned ? maxScroll * .62 : 0;
-    section.style.setProperty("--tl-travel", `${Math.ceil(travel)}px`);
+    maxScroll = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
+    controlledX = viewport.scrollLeft;
+    travel = pinned ? Math.ceil(maxScroll * .62) : 0;
+    section.style.setProperty("--tl-travel", `${travel}px`);
     queue();
   }
   function goTo(i, moveFocus = false) {
@@ -275,8 +283,14 @@ export function mountTimeline() {
   window.addEventListener("scroll", queue, {passive:true});
   window.addEventListener("resize", measure);
   window.addEventListener("studio-motion", measure);
-  tall.addEventListener("change", measure);
-  const resize = new ResizeObserver(measure);
+  reduce.addEventListener("change", measure);
+  // ResizeObserver is also notified when pinning changes the card geometry.
+  // Never mutate the observed box in the middle of that notification.
+  let measureFrame;
+  const resize = new ResizeObserver(() => {
+    cancelAnimationFrame(measureFrame);
+    measureFrame = requestAnimationFrame(measure);
+  });
   resize.observe(viewport);
   resize.observe(yearNav);
   measure();

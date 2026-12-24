@@ -17,7 +17,6 @@ const sites = document.getElementById("sites");
 const header = document.querySelector(".site-header");
 let currentView;
 let activeNav;
-let atSitesStart = false;
 let pendingHomeProject = null;
 let pendingMedia = null;
 
@@ -30,7 +29,6 @@ const interruptScroll = mountScrollMotion();
 function updateNav() {
   const top = currentView === "home" ? sites.getBoundingClientRect().top : Infinity;
   const inSites = top <= innerHeight * .45;
-  atSitesStart = inSites && Math.abs(top - header.offsetHeight) < 2;
   const next = inSites ? "sites" : currentView;
   if (next === activeNav) return;
   activeNav = next;
@@ -40,11 +38,53 @@ function updateNav() {
   });
 }
 
-window.addEventListener("scroll", updateNav, { passive: true });
+// A change in zoom or orientation can add thousands of pixels to the
+// pinned sequences above the reader. Remember the section under the header,
+// with separate fractions for its pinned animation and its ordinary content.
+const sections = [...home.children].reverse().map(node => ({
+  node,
+  stage: node.querySelector(":scope > :is(.home-stage, .studies-stage, .tl-stage)"),
+}));
+let readingSpot;
+let viewportWidth = innerWidth, viewportHeight = innerHeight;
+let restoredY;
+
+function sectionSize({ node, stage }) {
+  const { top, height } = node.getBoundingClientRect();
+  const body = stage ? stage.getBoundingClientRect().height : height;
+  return { top: top - header.offsetHeight, travel: Math.max(0, height - body), body };
+}
+
+function rememberPosition() {
+  if (home.hidden || innerWidth !== viewportWidth || innerHeight !== viewportHeight || scrollY === restoredY) return;
+  restoredY = undefined;
+  const edge = header.offsetHeight;
+  const section = sections.find(({ node }) => !node.hidden && node.getBoundingClientRect().top <= edge + 1);
+  if (!section) return;
+  const { top, travel, body } = sectionSize(section);
+  if (!body) return;
+  const offset = Math.max(0, -top);
+  const progress = travel ? Math.min(1, offset / travel) : 0;
+  const content = Math.max(0, offset - travel) / body;
+  readingSpot = { section, progress, content };
+}
+
+window.addEventListener("scroll", () => {
+  rememberPosition();
+  updateNav();
+}, { passive: true });
 window.addEventListener("resize", () => {
-  // Earlier pinned sections change height on rotation. Keep a direct link
-  // aligned with its heading only while the visitor is still at that heading.
-  if (atSitesStart && location.hash === "#sites") sites.scrollIntoView({ block: "start" });
+  viewportWidth = innerWidth;
+  viewportHeight = innerHeight;
+  if (!home.hidden && readingSpot) {
+    const { section, progress, content } = readingSpot;
+    const { top, travel, body } = sectionSize(section);
+    const target = scrollY + top + (content ? travel : travel * progress) + body * content;
+    if (Math.abs(scrollY - target) > 1) window.scrollTo({ top:target, behavior:"instant" });
+    // Keep the original fractions through successive resize events, even
+    // when a short window temporarily has no pinned scroll distance.
+    restoredY = scrollY;
+  }
   updateNav();
 });
 
@@ -54,6 +94,10 @@ function renderRoute() {
   const changed = currentView !== view;
   const fromOtherView = changed && currentView !== undefined;
   currentView = view;
+  if (changed) {
+    readingSpot = restoredY = undefined;
+    if (view === "home") requestAnimationFrame(rememberPosition);
+  }
 
   home.hidden = view !== "home";
   gallery.hidden = view !== "projects";

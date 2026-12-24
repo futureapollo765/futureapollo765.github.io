@@ -43,7 +43,10 @@ export function mountStudies() {
   root.innerHTML = `
     <div class="studies-stage">
       <header class="studies-head"><h2 id="studies-title">Project studies</h2><span aria-hidden="true"><b>01</b> / ${fmt(records.length)}</span></header>
-      <div class="studies-body"><div class="study-notes"></div><div class="study-aperture"></div></div>
+      <div class="studies-body">
+        <div class="study-notes"></div>
+        <div class="study-visual"><div class="study-aperture"></div></div>
+      </div>
       <div class="study-selector" role="group" aria-label="Choose a project study"></div>
     </div>`;
   const stage = root.querySelector(".studies-stage");
@@ -58,7 +61,7 @@ export function mountStudies() {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const save = matchMedia("(prefers-reduced-data: reduce)");
   let pinned = false, header = 0, unit = 0, current = -1, frame = 0, near = false;
-  let manual = 0, position = 0, manualFX = null, markerReady = false;
+  let manual = 0, position = 0, manualFX = null;
 
   const views = records.map(({project, field, copy, film}, i) => {
     const title = project.uploadTitle ?? project.title;
@@ -97,17 +100,6 @@ export function mountStudies() {
   });
   let hold = .3, end = views.length-1 + hold;
   const motion = () => !reduce.matches && !document.documentElement.classList.contains("motion-paused");
-
-  function indicate() {
-    const button = views[current]?.button;
-    if (!button?.offsetWidth) return;
-    marker.style.transition = markerReady ? "" : "none";
-    marker.style.transform = `translate(${button.offsetLeft}px, ${button.offsetTop}px)`;
-    marker.style.width = button.offsetWidth + "px";
-    marker.style.height = button.offsetHeight + "px";
-    marker.style.opacity = "1";
-    markerReady = true;
-  }
 
   function choose(i) {
     interruptScrollMotion();
@@ -150,6 +142,10 @@ export function mountStudies() {
     const active = clamp(Math.floor(position+(1-hold)/2),0,views.length-1);
     const moveFocus = active !== current && current >= 0 && views[current].item.contains(document.activeElement);
     if (active !== current) {
+      // Anchor the marker to the last button. Resizing moves the whole selector
+      // together, without animating from a stale, possibly offscreen offset.
+      marker.style.transition = current < 0 ? "none" : "";
+      marker.style.transform = `translateX(${(active + 1 - views.length) * 100}%)`;
       current = active;
       if (pinned) manual = active;
       count.textContent = fmt(active+1);
@@ -189,7 +185,6 @@ export function mountStudies() {
       const target = views[active].alpha > 0 ? views[active].link : views[active].button;
       target.focus({preventScroll:true});
     }
-    indicate();
   }
   function queue() { if (!frame) frame = requestAnimationFrame(paint); }
   function layout() {
@@ -209,7 +204,11 @@ export function mountStudies() {
     end = views.length-1 + hold;
     pinned = motion() && views.length>1 && innerHeight-header>=510;
     root.classList.toggle("studies-pinned",pinned);
-    if (pinned && stage.scrollHeight > stage.clientHeight + 2) { pinned = false; root.classList.remove("studies-pinned"); }
+    if (pinned && (stage.scrollHeight > stage.clientHeight + 2 ||
+        notes.offsetHeight > notes.parentElement.clientHeight || aperture.offsetHeight < 140)) {
+      pinned = false;
+      root.classList.remove("studies-pinned");
+    }
     root.style.setProperty("--study-distance",pinned ? Math.round(unit*end)+"px" : "0px");
     queue();
   }
