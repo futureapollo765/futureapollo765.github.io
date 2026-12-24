@@ -12,7 +12,7 @@
 .projects-map-view {
   display: grid;
   grid-template-rows: auto minmax(210px, 1fr) auto;
-  height: calc(100svh - 79px);
+  height: calc(100dvh - var(--header));
   min-height: 380px;
 }
 
@@ -60,7 +60,7 @@
   width: clamp(128px, 15vw, 197px);
   max-width: 100%;
   min-height: 44px;
-  padding: 0 33px 0 15px;
+  padding: 0 29px 0 10px;
   border: 1px solid #4b4b4e;
   border-radius: 3px;
   appearance: none;
@@ -396,7 +396,7 @@
 .projects-detail {
   position: relative;
   z-index: 1;
-  min-height: calc(100svh - 79px);
+  min-height: calc(100dvh - var(--header));
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -732,7 +732,6 @@ html:has(.projects-player[open]) {
 
 @media (max-width: 680px) {
   .projects-map-view {
-    height: calc(100svh - 65px);
     min-height: 354px;
   }
 
@@ -754,10 +753,6 @@ html:has(.projects-player[open]) {
   .projects-pan-controls button, .projects-zoom-controls button { width: 35px; height: 40px; border-radius: 3px; }
   .projects-zoom-controls .projects-zoom-label { width: 43px; }
 
-  .projects-detail {
-    min-height: calc(100svh - 65px);
-  }
-
   .projects-detail-caption {
     flex-direction: column;
     gap: 16px;
@@ -768,7 +763,7 @@ html:has(.projects-player[open]) {
 @media (max-width: 370px) {
   .projects-map-heading { gap: 8px; padding-block: 14px; }
   .projects-map-heading h1 { font-size: 32px; white-space: nowrap; }
-  .projects-picker select { width: 120px; }
+  .projects-picker select { width: 122px; font-size: 12px; }
   .projects-map-footer p { flex-basis: 100%; max-width: none; }
 }
 
@@ -819,7 +814,23 @@ html:has(.projects-player[open]) {
     box-shadow: 0 7px 20px #0006;
   }
   .projects-pan-controls button, .projects-zoom-controls button { width: 44px; height: 44px; }
-  .projects-tile-open { right: 3px; bottom: 3px; padding: 4px; font-size: 9px; }
+  .projects-tile-open { right: 3px; bottom: 3px; padding: 4px; font-size: 11px; }
+}
+@media (hover: none) and (pointer: coarse) and (max-width: 375px) {
+  .projects-map-footer p { flex-basis: 100%; max-width: none; }
+  .projects-move-tools { margin-left: auto; }
+}
+/* Keep the controls reachable without scrolling over the draggable canvas. */
+@media (min-width: 480px) and (max-height: 480px) {
+  .projects-map-view { min-height: 240px; grid-template-rows: auto minmax(130px, 1fr) auto; }
+  .projects-map-heading, .projects-map-footer { padding-block: 5px; }
+  .projects-map-heading h1 { font-size: 32px; }
+  .projects-map-footer { flex-wrap: nowrap; }
+  .projects-map-footer p { flex: 1; font-size: 12px; }
+  .projects-zoom-controls { margin-left: 0; }
+}
+@media (min-width: 480px) and (max-width: 780px) and (max-height: 480px) and (hover: hover) {
+  .projects-map-footer p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
 .projects-view[data-motion="off"] .projects-tile-body { transform: none; scale: 1; }

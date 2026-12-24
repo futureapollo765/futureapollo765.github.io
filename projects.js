@@ -309,7 +309,7 @@ function cellShape(col, row) {
 function measureMap() {
   const width = viewport.clientWidth;
   const height = viewport.clientHeight;
-  const unit = Math.max(138, Math.min(300, width < 640 ? width * .43 : width * .205));
+  const unit = Math.max(138, Math.min(300, height * .94, width < 640 ? width * .43 : width * .205));
   layout = { width, height, unit, stepX: unit * camera.zoom, stepY: unit * .91 * camera.zoom };
 }
 
