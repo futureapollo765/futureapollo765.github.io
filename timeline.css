@@ -185,7 +185,7 @@
 .tl-controls button:disabled { opacity: .34; cursor: default; }
 .tl-controls button:hover:not(:disabled) { color: var(--tl-paper); background: var(--tl-ink); }
 .tl-controls svg { width: 16px; height: 16px; }
-.tl-archive { display: block; position: relative; max-width: 54%; }
+.tl-archive { display: block; position: relative; min-width: 0; max-width: 54%; }
 .tl-archive select {
   box-sizing: border-box;
   display: block;
@@ -231,6 +231,7 @@
 }
 @media (max-width: 430px) {
   .tl-stage { padding-block: 40px 45px; }
+  .tl-footer { gap: 12px; }
   .tl-milestone { width: 75vw; }
   .tl-title { font-size: 24px; }
   .tl-archive select { font-size: 12px; }

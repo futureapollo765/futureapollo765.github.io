@@ -49,7 +49,9 @@ function updateNav() {
 // A change in zoom or orientation can add thousands of pixels to the
 // pinned sequences above the reader. Remember the section under the header,
 // with separate fractions for its pinned animation and its ordinary content.
-const sections = [...home.children].reverse().map(node => ({
+// On narrow screens the Studios title moves above the list. Track each
+// group separately so this extra height cannot switch the active heading.
+const sections = [...home.querySelectorAll(":scope > *, .studios-groups > section")].reverse().map(node => ({
   node,
   stage: node.querySelector(":scope > :is(.home-stage, .studies-stage, .tl-stage)"),
 }));
@@ -159,6 +161,10 @@ document.querySelector(".skip-link").addEventListener("click", event => {
 for (const link of document.querySelectorAll("[href='#home']")) {
   link.addEventListener("click", event => {
     if (currentView === "home" && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+      // A native hash change would cancel the return glide immediately.
+      // Keep a real history entry for Back without routing the same view twice.
+      event.preventDefault();
+      if (location.hash !== link.hash) history.pushState(null, "", link.hash);
       restoreHome(null, true);
       if (sites.contains(link)) content.focus({ preventScroll: true });
     }

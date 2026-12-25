@@ -1,6 +1,6 @@
 import { findProject } from "./project-data.js";
 import { redirectIcon } from "./icons.js";
-import { interruptScrollMotion } from "./scroll-motion.js";
+import { scrollHomeTo } from "./scroll-motion.js";
 
 // The films show the corresponding public Scratch work running in TurboWarp.
 const chapters = [
@@ -102,10 +102,9 @@ export function mountStudies() {
   const motion = () => !reduce.matches && !document.documentElement.classList.contains("motion-paused");
 
   function choose(i) {
-    interruptScrollMotion();
     if (pinned) {
       const local = (i + hold/2) * unit;
-      scrollTo({top:scrollY + root.getBoundingClientRect().top - header + local, behavior:motion() ? "smooth":"instant"});
+      scrollHomeTo(scrollY + root.getBoundingClientRect().top - header + local);
     } else {
       manual = i;
       const target = i + hold/2;

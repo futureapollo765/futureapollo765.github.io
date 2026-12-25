@@ -1,5 +1,6 @@
 import catalog from "./scratch-studios.js";
 import { redirectIcon } from "./icons.js";
+import { scrollHomeTo } from "./scroll-motion.js";
 
 function studioLink(studio) {
   const item = document.createElement("li");
@@ -38,41 +39,70 @@ function studioLink(studio) {
 }
 
 export function mountStudios(section) {
-  const tabs = [...section.querySelectorAll('[role="tab"]')];
-  const panels = tabs.map(tab => document.getElementById(tab.getAttribute("aria-controls")));
-  const lists = [catalog.following, catalog.curating];
+  const header = document.querySelector(".site-header");
   const byId = new Map(catalog.items.map(studio => [studio.id, studio]));
-
-  function select(index) {
-    tabs.forEach((tab, i) => {
-      tab.setAttribute("aria-selected", String(i === index));
-      tab.tabIndex = i === index ? 0 : -1;
-      panels[i].hidden = i !== index;
-    });
-  }
-
-  tabs.forEach((tab, index) => {
-    const ids = lists[index];
-    tab.querySelector("span").textContent = String(ids.length).padStart(2, "0");
+  const buttons = [...section.querySelectorAll(".studios-jumps button")];
+  const groups = buttons.map(button => {
+    const group = document.getElementById(button.getAttribute("aria-controls"));
+    const ids = catalog[group.id.slice("studios-".length)];
+    button.querySelector("span").textContent = String(ids.length).padStart(2, "0");
+    const heading = group.querySelector("h3");
+    const line = document.createElement("span");
+    line.className = "studios-progress";
+    line.setAttribute("aria-hidden", "true");
+    heading.append(line);
     if (ids.length) {
       const list = document.createElement("ul");
       list.className = "studios-list";
       list.append(...ids.map(id => studioLink(byId.get(id))));
-      panels[index].append(list);
+      group.append(list);
     } else {
-      panels[index].textContent = "No studios in this list yet.";
-      panels[index].tabIndex = 0;
+      const message = document.createElement("p");
+      message.className = "studios-empty";
+      message.textContent = "No studios in this list yet.";
+      group.append(message);
     }
-    tab.addEventListener("click", () => select(index));
-    tab.addEventListener("keydown", event => {
-      if (event.altKey || event.metaKey || event.ctrlKey) return;
-      const next = { Home: 0, End: tabs.length - 1, ArrowLeft: (index + tabs.length - 1) % tabs.length,
-        ArrowRight: (index + 1) % tabs.length }[event.key];
-      if (next === undefined) return;
-      event.preventDefault();
-      select(next);
-      tabs[next].focus({ preventScroll: true });
+    button.addEventListener("click", event => {
+      group.focus({ preventScroll: true });
+      scrollHomeTo(scrollY + group.getBoundingClientRect().top - header.offsetHeight, event.detail > 0);
     });
+    return { group, heading, line, progress: -1 };
   });
-  if (!catalog.following.length && catalog.curating.length) select(1);
+
+  // Firefox can leave a focused link behind a sticky heading, especially
+  // when tabbing backwards. Honor the link's scroll margins in both directions.
+  section.addEventListener("focusin", event => {
+    if (event.target.matches(".studios-list a:focus-visible")) {
+      event.target.scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
+  });
+
+  // Let sticky positioning do the scrolling. Only the current group and
+  // its reading line need to be derived from the document position.
+  let current = 0;
+  function update() {
+    const edge = header.offsetHeight;
+    const bounds = section.getBoundingClientRect();
+    if (bounds.bottom <= edge || bounds.top >= innerHeight) return;
+    const boxes = groups.map(({ group }) => group.getBoundingClientRect());
+    const height = groups[0].heading.offsetHeight;
+    const next = boxes.findLastIndex(box => box.top <= edge + height / 2);
+    const active = Math.max(0, next);
+    if (current !== active) {
+      buttons[current].removeAttribute("aria-current");
+      buttons[active].setAttribute("aria-current", "location");
+      current = active;
+    }
+    groups.forEach((entry, i) => {
+      const box = boxes[i];
+      const progress = Math.max(0, Math.min(1, (edge - box.top) / Math.max(1, box.height - height)));
+      if (entry.progress === progress) return;
+      entry.progress = progress;
+      entry.line.style.transform = `scaleX(${progress})`;
+    });
+  }
+  window.addEventListener("scroll", update, { passive: true });
+  window.addEventListener("resize", update);
+  new ResizeObserver(update).observe(section);
+  update();
 }

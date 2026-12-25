@@ -1,6 +1,6 @@
 import { projects } from "./project-data.js";
 import { mountProjectIndex } from "./project-index.js";
-import { interruptScrollMotion } from "./scroll-motion.js";
+import { scrollHomeTo } from "./scroll-motion.js";
 
 const home = document.querySelector("#home-view");
 const sequence = home.querySelector(".home-sequence");
@@ -27,13 +27,12 @@ export function rememberHome(sourceId) {
 }
 
 export function restoreHome(state, scrollToIntro = false) {
-  interruptScrollMotion();
   if (scrollToIntro && enabled && window.scrollY > 0) {
     index?.restore({ index:-1 });
-    window.scrollTo({ top:0, behavior:"smooth" });
+    scrollHomeTo(0);
     return;
   }
-  window.scrollTo({top:state?.top || 0, behavior:"instant"});
+  scrollHomeTo(state?.top || 0, false);
   updateSequence();
   index?.restore(state);
 }
@@ -111,7 +110,6 @@ window.addEventListener("studio-intro-ended", revealHome);
 window.addEventListener("scroll", refreshHomeMotion, { passive: true });
 window.addEventListener("resize", refreshHomeMotion);
 cue.addEventListener("click", () => {
-  interruptScrollMotion();
   const studies = document.querySelector("#project-studies");
   const destination = studies.hidden ? document.querySelector("#selected-work") : studies;
   if (destination.hidden) {
@@ -119,5 +117,5 @@ cue.addEventListener("click", () => {
     return;
   }
   destination.focus({ preventScroll: true });
-  destination.scrollIntoView({ behavior: enabled ? "smooth" : "auto", block: "start" });
+  scrollHomeTo(scrollY + destination.getBoundingClientRect().top - header.offsetHeight);
 });

@@ -4,16 +4,25 @@
 // Keep the distance and damping independent of how the browser batches them.
 const wheelScale = .72;
 const rate = 10;
-let cancelMounted = null;
+const dragThreshold = 7;
+let controller = null;
 
 export function interruptScrollMotion() {
-  cancelMounted?.();
+  controller?.interrupt();
+}
+
+// A shortcut uses the same spring as the wheel. Its direction stays unset
+// so the first physical input can take over from the current visible position.
+export function scrollHomeTo(top, animate = true) {
+  interruptScrollMotion();
+  if (animate && controller?.available()) controller.glide(top);
+  else window.scrollTo({ top, behavior: "instant" });
 }
 
 export function mountScrollMotion() {
   const home = document.querySelector("#home-view");
   const root = document.scrollingElement;
-  if (cancelMounted) return cancelMounted;
+  if (controller) return controller.interrupt;
   if (!home || !root) return () => {};
 
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
@@ -25,11 +34,12 @@ export function mountScrollMotion() {
   let previousTime = 0;
   let previousFrame = 0;
   let frame = 0;
+  let drift = 0;
 
   function interrupt() {
     cancelAnimationFrame(frame);
     frame = 0;
-    direction = velocity = 0;
+    direction = velocity = drift = 0;
     position = target = observed = window.scrollY;
   }
 
@@ -37,6 +47,12 @@ export function mountScrollMotion() {
     return !home.hidden && !document.hidden && !reduce.matches &&
       !document.documentElement.classList.contains("motion-paused") &&
       location.hash.split("/")[0] !== "#projects";
+  }
+
+  function glide(top) {
+    target = top;
+    previousFrame = previousTime = performance.now();
+    frame = requestAnimationFrame(animate);
   }
 
   function ownsVerticalScroll(event) {
@@ -83,20 +99,30 @@ export function mountScrollMotion() {
 
   function wheel(event) {
     if (!available() || document.querySelector("dialog[open]")) { interrupt(); return; }
-    // Empty end-of-gesture notifications carry no new input. Let the spring
-    // finish its damping tail instead of truncating the remaining travel.
     if (event.deltaX === 0 && event.deltaY === 0) return;
-    if (event.defaultPrevented || !event.cancelable || event.buttons ||
-      event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ||
-      Math.abs(event.deltaX) > Math.abs(event.deltaY) || ownsVerticalScroll(event)) {
+    if (event.buttons || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
       interrupt();
       return;
     }
+    if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
+      // WebKit may restore an older document position on a stray sideways
+      // sample. Accumulate small deltas so even a slow deliberate swipe can
+      // take over, using the same threshold as dragging a project row.
+      if (!direction || event.deltaMode !== 0 || !event.cancelable || event.defaultPrevented) return;
+      drift += event.deltaX;
+      if (Math.abs(drift) < dragThreshold && !ownsVerticalScroll(event)) event.preventDefault();
+      return;
+    }
+    if (event.defaultPrevented || !event.cancelable || ownsVerticalScroll(event)) {
+      interrupt();
+      return;
+    }
+    drift = 0;
+    const now = performance.now();
     const actual = window.scrollY;
     const limit = Math.max(0, root.scrollHeight - root.clientHeight);
     if (actual < 0 || actual > limit || !limit) { interrupt(); return; }
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? root.clientHeight : 1;
-    const now = performance.now();
     const delta = event.deltaY * unit * wheelScale;
     if (!Number.isFinite(delta)) return;
 
@@ -157,6 +183,6 @@ export function mountScrollMotion() {
   reduce.addEventListener("change", settingsChanged);
   new MutationObserver(configure).observe(home, {attributes:true, attributeFilter:["hidden"]});
   configure();
-  cancelMounted = interrupt;
+  controller = { interrupt, available, glide };
   return interrupt;
 }

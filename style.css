@@ -268,6 +268,11 @@ button { font: inherit; }
   .main-nav { gap: 5px; }
   .main-nav a { gap: 3px; }
 }
+@media (max-width: 299px) {
+  .header-inner { grid-template-columns: auto 1fr auto; }
+  .main-nav { justify-content: center; }
+  .main-nav a { font-size: 12px; }
+}
 @media (max-height: 700px) {
   .home-stage { height: calc(100svh - var(--header)); min-height: 410px; }
   .hero { padding-block: 12px; }

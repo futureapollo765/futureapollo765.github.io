@@ -143,18 +143,20 @@
       </section>
       <section id="studios" aria-labelledby="studios-title" tabindex="-1">
         <header class="studios-heading">
-          <h2 id="studios-title">Scratch studios</h2>
-          <div class="studios-tabs" role="tablist" aria-label="Scratch studios">
-            <button type="button" role="tab" id="following-tab" aria-controls="studios-following" aria-selected="true">
-              Following <span></span>
-            </button>
-            <button type="button" role="tab" id="curating-tab" aria-controls="studios-curating" aria-selected="false" tabindex="-1">
-              Curating <span></span>
-            </button>
-          </div>
+          <h2 id="studios-title">Scratch <span>studios</span></h2>
+          <nav class="studios-jumps" aria-label="Jump to studio group">
+            <button type="button" aria-controls="studios-following" aria-current="location">Following <span></span></button>
+            <button type="button" aria-controls="studios-curating">Curating <span></span></button>
+          </nav>
         </header>
-        <div role="tabpanel" id="studios-following" aria-labelledby="following-tab"></div>
-        <div role="tabpanel" id="studios-curating" aria-labelledby="curating-tab" hidden></div>
+        <div class="studios-groups">
+          <section id="studios-following" aria-labelledby="following-title" tabindex="-1">
+            <h3 id="following-title">Following</h3>
+          </section>
+          <section id="studios-curating" aria-labelledby="curating-title" tabindex="-1">
+            <h3 id="curating-title">Curating</h3>
+          </section>
+        </div>
       </section>
       <section id="sites" aria-labelledby="sites-title" tabindex="-1">
         <header class="sites-heading">
