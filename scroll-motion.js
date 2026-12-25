@@ -170,15 +170,19 @@ export function mountScrollMotion() {
   for (const event of ["pointerdown", "touchstart", "keydown", "click"]) {
     window.addEventListener(event, interrupt, {capture:true, passive:true});
   }
-  for (const event of ["hashchange", "popstate", "pagehide", "pageshow"]) {
-    window.addEventListener(event, () => { interrupt(); configure(); });
-  }
-  window.addEventListener("resize", interrupt);
   function settingsChanged() {
     interrupt();
     configure();
   }
-  window.addEventListener("studio-motion", settingsChanged);
+  for (const event of ["hashchange", "popstate", "pagehide", "studio-motion"]) {
+    window.addEventListener(event, settingsChanged);
+  }
+  // The first pageshow can arrive after a visitor has started scrolling
+  // while images load. Only a return from the back/forward cache needs a reset.
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) settingsChanged();
+  });
+  window.addEventListener("resize", interrupt);
   document.addEventListener("visibilitychange", settingsChanged);
   reduce.addEventListener("change", settingsChanged);
   new MutationObserver(configure).observe(home, {attributes:true, attributeFilter:["hidden"]});
