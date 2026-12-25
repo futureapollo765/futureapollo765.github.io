@@ -1,5 +1,9 @@
 // One animation owns wheel smoothing and writes the real document position.
 // Never mix a native smooth-scroll tail with competing instant frame updates.
+// A trackpad can alternate between large and tiny samples in one gesture.
+// Keep the distance and damping independent of how the browser batches them.
+const wheelScale = .72;
+const rate = 10;
 let cancelMounted = null;
 
 export function interruptScrollMotion() {
@@ -21,7 +25,6 @@ export function mountScrollMotion() {
   let previousTime = 0;
   let previousFrame = 0;
   let frame = 0;
-  let rate = 10;
 
   function interrupt() {
     cancelAnimationFrame(frame);
@@ -36,19 +39,15 @@ export function mountScrollMotion() {
       location.hash.split("/")[0] !== "#projects";
   }
 
-  function anotherScrollOwner(event) {
+  function ownsVerticalScroll(event) {
     for (const node of event.composedPath()) {
       if (node === root || node === document.body) break;
       if (!(node instanceof Element)) continue;
-      if (node.matches("input, select, textarea, iframe, video, audio, dialog, .sf-lane, .projects-map") || node.isContentEditable) return true;
-      const style = getComputedStyle(node);
-      if ((style.overflowX === "auto" || style.overflowX === "scroll") && node.scrollWidth > node.clientWidth + 1) {
-        // This one strip explicitly maps page Y to image X when pinned.
-        // Preserve native horizontal swipes and let page Y have vertical ones.
-        const verticalTimeline = node.matches(".tl-pinned .tl-window") && Math.abs(event.deltaX) < .2 * Math.abs(event.deltaY);
-        if (!verticalTimeline) return true;
-      }
-      if ((style.overflowY === "auto" || style.overflowY === "scroll") && node.scrollHeight > node.clientHeight + 1) return true;
+      if (node.matches("input, select, textarea, iframe, video[controls], audio[controls], dialog, .projects-map") || node.isContentEditable) return true;
+      // Selected work and the timeline handle horizontal swipes only. Passing
+      // a vertical gesture over either strip must not switch to native scrolling.
+      const { overflowY } = getComputedStyle(node);
+      if ((overflowY === "auto" || overflowY === "scroll") && node.scrollHeight > node.clientHeight + 1) return true;
     }
     return false;
   }
@@ -68,7 +67,7 @@ export function mountScrollMotion() {
     const offset=position-target, slope=velocity+rate*offset, decay=Math.exp(-rate*dt);
     const next=target+(offset+slope*dt)*decay;
     velocity=(velocity-rate*slope*dt)*decay;
-    // Rate changes and browser edge rounding must never move against input.
+    // Browser edge rounding must never move against input.
     const bounded=Math.max(Math.min(position,target),Math.min(Math.max(position,target),next));
     if (bounded!==next) velocity=0;
     position=bounded;
@@ -84,16 +83,12 @@ export function mountScrollMotion() {
 
   function wheel(event) {
     if (!available() || document.querySelector("dialog[open]")) { interrupt(); return; }
-    if (event.defaultPrevented || event.buttons ||
-      event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ||
-      anotherScrollOwner(event)) {
-      interrupt();
-      return;
-    }
     // Empty end-of-gesture notifications carry no new input. Let the spring
     // finish its damping tail instead of truncating the remaining travel.
     if (event.deltaX === 0 && event.deltaY === 0) return;
-    if (!event.cancelable || !event.deltaY || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) {
+    if (event.defaultPrevented || !event.cancelable || event.buttons ||
+      event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ||
+      Math.abs(event.deltaX) > Math.abs(event.deltaY) || ownsVerticalScroll(event)) {
       interrupt();
       return;
     }
@@ -102,14 +97,11 @@ export function mountScrollMotion() {
     if (actual < 0 || actual > limit || !limit) { interrupt(); return; }
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? root.clientHeight : 1;
     const now = performance.now();
-    const raw = Math.abs(event.deltaY);
-    const precise = event.deltaMode === 0 && (raw < 52 || event.deltaX !== 0 ||
-      !Number.isInteger(raw) || (now - previousTime < 38 && raw % 100 !== 0 && raw % 120 !== 0));
-    const delta = event.deltaY * unit * (precise ? .72 : .82);
+    const delta = event.deltaY * unit * wheelScale;
     if (!Number.isFinite(delta)) return;
 
     const sign = Math.sign(delta);
-    const fresh = !frame || sign !== direction || now-previousTime>550 || Math.abs(actual-observed)>1;
+    const fresh = !frame || sign !== direction || Math.abs(actual-observed)>1;
     if (fresh) {
       // Cancel any one-shot native glide (for example a section link) once,
       // then let this RAF be the sole owner. Reversal drops the old impulse.
@@ -122,7 +114,7 @@ export function mountScrollMotion() {
     // Document position selects the index station. Presentation animations
     // must never clamp wheel travel or build a queue of skipped stages.
     const destination = Math.max(0, Math.min(limit, target + delta));
-    if (Math.abs(destination - actual) < .01) {
+    if ((destination === 0 && actual === 0) || (destination === limit && actual === limit)) {
       // Natural document edges retain their ordinary browser behavior.
       interrupt();
       return;
@@ -131,7 +123,6 @@ export function mountScrollMotion() {
     event.preventDefault();
     previousTime = now;
     direction = sign;
-    rate=precise ? 10 : 13;
     target = destination;
     if (!frame) frame=requestAnimationFrame(animate);
   }
