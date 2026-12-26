@@ -1,7 +1,7 @@
 import { language, t, translate } from "./language.js";
 import { findProject } from "./project-data.js";
 import { redirectIcon } from "./icons.js";
-import { scrollHomeTo } from "./scroll-motion.js";
+import { layoutHeight, onLayoutResize, scrollHomeTo } from "./scroll-motion.js";
 
 // The films show the corresponding public Scratch work running in TurboWarp.
 const chapters = [
@@ -191,16 +191,17 @@ export function mountStudies() {
     // Reading and handoff have separate distances. Extending the handoff must
     // not turn the fully opaque reading interval into a long empty scroll.
     const mobile = innerWidth <= 760;
+    const height = layoutHeight();
     const reading = mobile
-      ? clamp(innerHeight * .30, 200, 230)
-      : clamp(innerHeight * .33, 270, 300);
+      ? clamp(height * .30, 200, 230)
+      : clamp(height * .33, 270, 300);
     const handoff = mobile
-      ? clamp(innerHeight * .95, 650, 820)
-      : clamp(innerHeight * .86, 730, 960);
+      ? clamp(height * .95, 650, 820)
+      : clamp(height * .86, 730, 960);
     unit = reading + handoff;
     hold = reading / unit;
     end = views.length-1 + hold;
-    pinned = motion() && views.length>1 && innerHeight-header>=510;
+    pinned = motion() && views.length>1 && height-header>=510;
     root.classList.toggle("studies-pinned",pinned);
     if (pinned && (stage.scrollHeight > stage.clientHeight + 2 ||
         notes.offsetHeight > notes.parentElement.clientHeight || aperture.offsetHeight < 140)) {
@@ -224,7 +225,7 @@ export function mountStudies() {
   // listener on `near` leaves it asleep after that first reverse-entry event.
   // Always sample the scroll position; `near` only controls media playback.
   window.addEventListener("scroll",queue,{passive:true});
-  window.addEventListener("resize",layout);
+  onLayoutResize(layout);
   window.addEventListener("studio-motion",layout);
   reduce.addEventListener("change",layout);
   save.addEventListener("change",queue);

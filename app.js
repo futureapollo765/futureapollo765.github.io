@@ -9,7 +9,7 @@ import { captureIndexFlight } from "./index-flight.js";
 import { findProject, latestProject } from "./project-data.js";
 import { mountStudies } from "./studies.js";
 import { mountTimeline } from "./timeline.js";
-import { mountScrollMotion } from "./scroll-motion.js";
+import { layoutHeight, mountScrollMotion, onLayoutResize } from "./scroll-motion.js";
 
 const home = document.querySelector("#home-view");
 const gallery = document.querySelector("#projects-view");
@@ -39,7 +39,7 @@ const sections = [...home.querySelectorAll(":scope > *, .studios-groups > sectio
   stage: node.querySelector(":scope > :is(.home-stage, .studies-stage, .tl-stage)"),
 }));
 let readingSpot;
-let viewportWidth = innerWidth, viewportHeight = innerHeight;
+let viewportWidth = innerWidth, viewportHeight = layoutHeight();
 let restoredY;
 
 function sectionSize({ node, stage }) {
@@ -49,7 +49,7 @@ function sectionSize({ node, stage }) {
 }
 
 function rememberPosition() {
-  if (home.hidden || innerWidth !== viewportWidth || innerHeight !== viewportHeight || scrollY === restoredY) return;
+  if (home.hidden || innerWidth !== viewportWidth || layoutHeight() !== viewportHeight || scrollY === restoredY) return;
   restoredY = undefined;
   const edge = header.offsetHeight;
   const section = sections.find(({ node }) => !node.hidden && node.getBoundingClientRect().top <= edge + 1);
@@ -65,7 +65,7 @@ function rememberPosition() {
 window.addEventListener("scroll", rememberPosition, { passive: true });
 function restorePosition() {
   viewportWidth = innerWidth;
-  viewportHeight = innerHeight;
+  viewportHeight = layoutHeight();
   if (!home.hidden && readingSpot) {
     const { section, progress, content } = readingSpot;
     const { top, travel, body } = sectionSize(section);
@@ -76,7 +76,7 @@ function restorePosition() {
     restoredY = scrollY;
   }
 }
-window.addEventListener("resize", restorePosition);
+onLayoutResize(restorePosition);
 
 function updateTitle() {
   document.title = "FutureApollo765 — " + t(currentView || "home");

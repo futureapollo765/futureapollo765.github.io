@@ -3,7 +3,7 @@ import { favorites, projects } from "./project-data.js";
 import { redirectIcon } from "./icons.js";
 import catalog from "./scratch-studios.js";
 import { studioCover } from "./studios.js";
-import { interruptScrollMotion, scrollHomeTo } from "./scroll-motion.js";
+import { interruptScrollMotion, layoutHeight, onLayoutResize, scrollHomeTo } from "./scroll-motion.js";
 
 const arrow = direction => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="${direction < 0 ? "M20 12H4m7-7-7 7 7 7" : "M4 12h16m-7-7 7 7-7 7"}"/></svg>`;
 const clamp = (value, max) => Math.max(0, Math.min(value, max));
@@ -214,9 +214,14 @@ export function mountTimeline() {
   function position(i) {
     return cards.length > 1 ? maxScroll * i / (cards.length - 1) : 0;
   }
+  function stripDistance() {
+    // Safari reports positions past either end during elastic overscroll.
+    // That bounce must stay in the strip, or it can push the page off the pin.
+    return clamp(axis * viewport.scrollLeft, maxScroll);
+  }
   function display() {
     if (!section.offsetWidth) return;
-    const distance = clamp(axis * viewport.scrollLeft, maxScroll);
+    const distance = stripDistance();
     // All milestones share one width. Map the normalized position directly
     // without reading every card's layout on every scroll frame.
     fraction = maxScroll ? distance / maxScroll : 0;
@@ -249,7 +254,7 @@ export function mountTimeline() {
         window.scrollTo({ top: scrollY - offset + travel * progress, behavior: "instant" });
       }
       viewport.scrollLeft = axis * progress * maxScroll;
-      controlledX = viewport.scrollLeft;
+      controlledX = stripDistance();
     }
     resumeAt = null;
     display();
@@ -266,7 +271,7 @@ export function mountTimeline() {
     indicatedButton = null;
     // Read height in the same resize pass as the other sections. WebKit can
     // deliver a height media-query change after the page has restored its spot.
-    pinned = innerHeight >= 680 && !reduce.matches && !document.documentElement.classList.contains("motion-paused");
+    pinned = layoutHeight() >= 680 && !reduce.matches && !document.documentElement.classList.contains("motion-paused");
     section.classList.toggle("tl-pinned", pinned);
     // Pinned artwork scales with available height. Measure after applying
     // that layout so horizontal scrolling still reaches the last milestone.
@@ -280,7 +285,7 @@ export function mountTimeline() {
       viewport.scrollLeft = axis * width * fraction;
     }
     maxScroll = width;
-    controlledX = viewport.scrollLeft;
+    controlledX = stripDistance();
     travel = pinned ? Math.ceil(maxScroll * .62) : 0;
     section.style.setProperty("--tl-travel", `${travel}px`);
     queue();
@@ -301,7 +306,7 @@ export function mountTimeline() {
       }
     }
     viewport.scrollLeft = axis * x;
-    controlledX = viewport.scrollLeft;
+    controlledX = stripDistance();
     display();
   }
 
@@ -326,14 +331,15 @@ export function mountTimeline() {
     // A native horizontal swipe and a vertical scroll both traverse the same
     // track. Keep their positions in sync without cancelling page gestures.
     const top = section.getBoundingClientRect().top;
-    if (pinned && Math.abs(viewport.scrollLeft - controlledX) > 1 && top <= header + 2 && top >= header - travel - 2) {
-      controlledX = viewport.scrollLeft;
-      window.scrollTo({top:window.scrollY + top - header + travel * axis * controlledX / maxScroll, behavior:"instant"});
+    const distance = stripDistance();
+    if (pinned && Math.abs(distance - controlledX) > 1 && top <= header + 2 && top >= header - travel - 2) {
+      controlledX = distance;
+      window.scrollTo({top:window.scrollY + top - header + travel * distance / maxScroll, behavior:"instant"});
     }
     display();
   }, {passive:true});
   window.addEventListener("scroll", queue, {passive:true});
-  window.addEventListener("resize", measure);
+  onLayoutResize(measure);
   window.addEventListener("studio-motion", measure);
   translate(section);
   window.addEventListener("studio-language", () => {

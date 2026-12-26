@@ -7,6 +7,24 @@ const rate = 10;
 const dragThreshold = 7;
 let controller = null;
 
+// Mobile toolbars change innerHeight in the middle of a native swipe. Use
+// the same 100svh as the stages, including when measuring an unpinned stage.
+const rootStyle = getComputedStyle(document.documentElement);
+export function layoutHeight() {
+  return parseFloat(rootStyle.minHeight) || document.documentElement.clientHeight;
+}
+
+export function onLayoutResize(callback) {
+  let width = innerWidth, height = layoutHeight();
+  window.addEventListener("resize", () => {
+    const nextHeight = layoutHeight();
+    if (width === innerWidth && height === nextHeight) return;
+    width = innerWidth;
+    height = nextHeight;
+    callback();
+  });
+}
+
 export function interruptScrollMotion() {
   controller?.interrupt();
 }
@@ -182,7 +200,7 @@ export function mountScrollMotion() {
   window.addEventListener("pageshow", event => {
     if (event.persisted) settingsChanged();
   });
-  window.addEventListener("resize", interrupt);
+  onLayoutResize(interrupt);
   document.addEventListener("visibilitychange", settingsChanged);
   reduce.addEventListener("change", settingsChanged);
   new MutationObserver(configure).observe(home, {attributes:true, attributeFilter:["hidden"]});

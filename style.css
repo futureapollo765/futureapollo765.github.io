@@ -6,6 +6,8 @@
 }
 :root {
   color-scheme: dark;
+  /* Scroll measurements read this same stable height as the pinned stages. */
+  min-height: 100svh;
   --ink: #f2f2ef;
   --muted: #aaa9a8;
   --line: #303032;
