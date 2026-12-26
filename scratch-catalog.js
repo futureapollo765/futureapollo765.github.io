@@ -1,5 +1,6 @@
 export default {
   "projects": [
+    1454394027,
     1450833053,
     1450832351,
     1451796697,
@@ -728,6 +729,18 @@ export default {
     }
   ],
   "items": [
+    {
+      "id": 1454394027,
+      "title": "Mini Airways",
+      "author": "FutureApollo765",
+      "sharedAt": "2026-12-26T12:48:53.000Z",
+      "thumbnail": "./assets/projects/1454394027.png?v=1798289333",
+      "embed": "https://turbowarp.org/1454394027/embed?hqpen",
+      "details": "./assets/project-details/1454394027.json?v=45d9541d58c7",
+      "detailSections": [
+        "instructions"
+      ]
+    },
     {
       "id": 1450833053,
       "title": "NebulaOS0.19.0",
