@@ -95,6 +95,8 @@ export default {
     airlinerAlt: "AirlinerStats globe with a flight overview panel",
     plannerCopy: "Plan a robot’s route on the FTC field and export it as Java code.",
     plannerAlt: "A curved autonomous route in the FTC field editor",
+    fabricCopy: "Design a bag in 3D and test how the fabric stretches.",
+    fabricAlt: "An orange canvas backpack beside six fabric swatches",
     portfolioCopy: "Browse my Scratch projects by release date or explore the interactive map.",
     portfolioAlt: "Portfolio home with its silver orbital assembly",
 

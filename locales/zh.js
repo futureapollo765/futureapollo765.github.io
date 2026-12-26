@@ -94,6 +94,8 @@ export default {
     airlinerAlt: "AirlinerStats 的地球视图与航班概览面板",
     plannerCopy: "在 FTC 赛场上规划机器人路径并导出 Java 代码。",
     plannerAlt: "FTC 赛场编辑器中的弧形自动行驶路径",
+    fabricCopy: "在 3D 场景中设计箱包，测试面料的拉伸效果。",
+    fabricAlt: "橙色帆布双肩包和旁边的六种面料样本",
     portfolioCopy: "按发布日期浏览我的 Scratch 作品，或探索交互式地图。",
     portfolioAlt: "个人作品集首页上的银色轨道装置",
 

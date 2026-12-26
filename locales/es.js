@@ -95,6 +95,8 @@ export default {
     airlinerAlt: "Globo de AirlinerStats con un resumen de vuelos",
     plannerCopy: "Planifica la ruta de un robot en el campo de FTC y expórtala como código Java.",
     plannerAlt: "Ruta autónoma curva en el editor del campo de FTC",
+    fabricCopy: "Diseña un bolso en 3D y prueba cómo se estira la tela.",
+    fabricAlt: "Una mochila de lona naranja junto a seis muestras de tela",
     portfolioCopy: "Explora mis proyectos de Scratch por fecha de publicación o recorre el mapa interactivo.",
     portfolioAlt: "Inicio del portafolio con su sistema orbital plateado",
 

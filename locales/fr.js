@@ -95,6 +95,8 @@ export default {
     airlinerAlt: "Globe AirlinerStats et panneau récapitulatif des vols",
     plannerCopy: "Tracez la trajectoire d’un robot sur le terrain FTC et exportez-la en Java.",
     plannerAlt: "Trajectoire autonome courbe dans l’éditeur de terrain FTC",
+    fabricCopy: "Créez un sac en 3D et testez l’élasticité du tissu.",
+    fabricAlt: "Un sac à dos en toile orange à côté de six échantillons de tissu",
     portfolioCopy: "Parcourez mes projets Scratch par date de publication ou explorez la carte interactive.",
     portfolioAlt: "Accueil du portfolio et son système orbital argenté",
 
