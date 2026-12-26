@@ -45,7 +45,8 @@
 }
 .site-copy {
   position: relative;
-  padding: 18px 32px 0 0;
+  padding-block-start: 18px;
+  padding-inline-end: 32px;
 }
 .site-copy h3 {
   margin: 0;
@@ -66,7 +67,7 @@
 .site-copy .redirect-icon {
   position: absolute;
   top: 20px;
-  right: 0;
+  inset-inline-end: 0;
   width: 22px;
   height: 22px;
 }
@@ -84,6 +85,8 @@
   .sites-heading h2 { font-size: clamp(38px, 10vw, 60px); }
 }
 
+.site-backdrop { display: none; }
+
 /* A shared preview on wide screens. Each link carries its own image on touch. */
 @media (min-width: 940px) and (hover: hover) and (pointer: fine) {
   #sites { padding-block: clamp(28px, min(5vw, 4svh), 76px); }
@@ -94,7 +97,7 @@
     gap: 8px;
   }
   .sites-position {
-    margin-right: 14px;
+    margin-inline-end: 14px;
     font: 12px/1 var(--mono);
     letter-spacing: .075em;
   }
@@ -179,14 +182,22 @@
   .sites-ready .site-preview {
     position: absolute;
     top: 50%;
-    right: 0;
+    inset-inline-end: 0;
     width: var(--preview-width);
     transform: translateY(-50%);
     visibility: hidden;
     pointer-events: none;
     overflow: hidden;
   }
-  .sites-ready .was-current .site-preview { visibility: visible; }
+  .site-backdrop {
+    position: absolute;
+    inset: 0 0 auto;
+    display: block;
+    width: 100%;
+    height: auto;
+    pointer-events: none;
+  }
+  .sites-ready .site-preview img { position: relative; }
   .sites-ready .is-current .site-preview {
     z-index: 1;
     visibility: visible;
@@ -230,14 +241,5 @@
     }
     html:not(.motion-paused) .site-preview:hover .site-caption .redirect-icon { transform: translate(2px,-2px); }
     html:not(.motion-paused) .site-caption .redirect-icon { transition: transform .3s var(--ease); }
-    html:not(.motion-paused) .sites-list:has(.was-current) .is-current .site-preview img {
-      animation: reveal-site .58s var(--ease) both;
-    }
-    .sites-reverse { --site-edge: inset(0 0 0 100%); }
   }
-}
-
-@keyframes reveal-site {
-  from { clip-path: var(--site-edge, inset(0 100% 0 0)); }
-  to { clip-path: inset(0); }
 }

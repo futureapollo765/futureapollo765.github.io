@@ -221,10 +221,6 @@ function mountTurntable(stage) {
   }
 
   function clearLight() {
-    stage.style.removeProperty("--orbit-x");
-    stage.style.removeProperty("--orbit-y");
-    stage.style.removeProperty("--orbit-rx");
-    stage.style.removeProperty("--orbit-ry");
     light.set([.5, .5, 0]);
     dirty = true;
     scheduleDraw();
@@ -318,10 +314,7 @@ function mountTurntable(stage) {
     const bounds = stage.getBoundingClientRect();
     const x = Math.max(-1, Math.min(1, (event.clientX - bounds.left) / bounds.width * 2 - 1));
     const y = Math.max(-1, Math.min(1, (event.clientY - bounds.top) / bounds.height * 2 - 1));
-    stage.style.setProperty("--orbit-x", `${x * 12}px`);
-    stage.style.setProperty("--orbit-y", `${y * 9}px`);
-    stage.style.setProperty("--orbit-rx", `${-y * 4}deg`);
-    stage.style.setProperty("--orbit-ry", `${x * 6}deg`);
+    // Only the reflection follows the pointer. Never tilt the rendered plane.
     light.set([(x + 1) / 2, (y + 1) / 2, 1]);
     dirty = true;
     scheduleDraw();

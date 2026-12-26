@@ -119,8 +119,14 @@ button { font: inherit; }
 .orbit-object { position: relative; min-height: 0; height: 100%; width: 100%; cursor: grab; touch-action: pan-y; user-select: none; }
 .orbit-object:active { cursor: grabbing; }
 .orbit-object:focus-visible { outline-offset: -4px; }
-.orbit-object img, .orbit-object canvas { width: 100%; height: 100%; object-fit: contain; display: block; }
-.orbit-object img { transform: scale(1.075); }
+.orbit-object :is(img, canvas) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  /* Keep the same framing for WebGL and stills. Rotation belongs to the model. */
+  transform: scale(1.075);
+}
 .orbit-caption {
   position: relative; display: grid; grid-template-columns: 1fr auto auto;
   gap: 18px; align-items: center; padding: 11px 4px 2px;

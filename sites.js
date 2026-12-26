@@ -12,26 +12,69 @@ export function mountSites(section) {
     position.setAttribute("aria-label", links[current].querySelector("h3").textContent);
   }
 
+  // Keep a single composite of the visible image under the incoming wipe.
+  // On interruption only the revealed strip joins it. Even A → B → A never
+  // promotes a half-visible screenshot to a full frame or queues a stale turn.
+  const backdrop = document.createElement("canvas");
+  backdrop.setAttribute("aria-hidden", "true");
+  backdrop.className = "site-backdrop";
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let wipe = null;
+  let reverse = false;
+
+  function settle() {
+    wipe?.cancel();
+    wipe = null;
+    backdrop.remove();
+  }
+
+  function preserve(image) {
+    if (!image.naturalWidth) return Boolean(wipe);
+    if (!wipe) {
+      backdrop.width = image.naturalWidth;
+      backdrop.height = image.naturalHeight;
+    }
+    const context = backdrop.getContext("2d");
+    if (!context) return false;
+    const progress = wipe ? wipe.effect.getComputedTiming().progress ?? 0 : 1;
+    const width = Math.round(progress * backdrop.width);
+    const x = reverse ? backdrop.width - width : 0;
+    if (width) context.drawImage(image, x, 0, width, backdrop.height, x, 0, width, backdrop.height);
+    return true;
+  }
+
   function preview(index, direction = index - current) {
     const next = (index + links.length) % links.length;
     if (current === next) return;
-    const moving = controls.offsetWidth && !document.documentElement.classList.contains("motion-paused");
-    // Keep only the outgoing screenshot behind the wipe during a quick reversal.
-    links.forEach((link, i) => link.classList.toggle("was-current", moving && i === current));
+    const incoming = links[next].querySelector(".site-preview img");
+    const moving = controls.offsetWidth && !reduced.matches && incoming.animate &&
+      !document.documentElement.classList.contains("motion-paused") &&
+      preserve(links[current].querySelector(".site-preview img"));
+    settle();
     links[current].classList.remove("is-current");
-    section.classList.toggle("sites-reverse", direction < 0);
     current = next;
     links[current].classList.add("is-current");
     updatePosition();
+    if (!moving) return;
+
+    incoming.before(backdrop);
+    reverse = (direction < 0) !== (getComputedStyle(section).direction === "rtl");
+    const start = reverse ? "inset(0 0 0 100%)" : "inset(0 100% 0 0)";
+    const animation = incoming.animate([{ clipPath: start }, { clipPath: "inset(0)" }], {
+      duration: 580, easing: getComputedStyle(section).getPropertyValue("--ease").trim(), fill: "both",
+    });
+    wipe = animation;
+    if (!incoming.complete) {
+      animation.pause();
+      incoming.decode().catch(() => {}).then(() => { if (wipe === animation) animation.play(); });
+    }
+    animation.onfinish = () => { if (wipe === animation) settle(); };
   }
 
-  function finishWipe(event) {
-    if (event.animationName === "reveal-site" && links[current].contains(event.target)) {
-      section.querySelector(".was-current")?.classList.remove("was-current");
-    }
-  }
-  section.addEventListener("animationend", finishWipe);
-  section.addEventListener("animationcancel", finishWipe);
+  window.addEventListener("studio-motion", settle);
+  window.addEventListener("studio-language", settle);
+  reduced.addEventListener("change", settle);
+  new ResizeObserver(() => { if (!controls.offsetWidth) settle(); }).observe(controls);
 
   links.forEach((link, i) => {
     const copy = link.querySelector(".site-copy");
