@@ -140,10 +140,8 @@
 }
 
 .project-versions-badge {
-  position: absolute;
-  top: 8px;
-  left: 8px;
   display: inline-flex;
+  width: max-content;
   align-items: center;
   gap: 5px;
   padding: 4px 7px;
@@ -155,12 +153,6 @@
   pointer-events: none;
 }
 .project-versions-badge svg { width: 14px; height: 14px; }
-.sf-poster .project-versions-badge {
-  top: clamp(8px, 1vw, 16px);
-  left: clamp(8px, 1vw, 16px);
-  padding: 7px 10px;
-  font-size: 12px;
-}
 
 .projects-tile img,
 .projects-photo-return {
@@ -189,7 +181,6 @@
 }
 
 .projects-tile-caption .project-versions-badge {
-  position: static;
   flex: none;
   padding: 0;
   gap: 3px;

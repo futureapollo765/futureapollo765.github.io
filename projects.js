@@ -338,7 +338,7 @@ function labelTile(tile, project) {
   if (project.group) tile.setAttribute("aria-label", project.title + " · " + versionCount(project.group.versions.length));
 }
 
-function createTile(project, key, depth) {
+function createTile(project, key, depth, onScreen) {
   const tile = document.createElement("a");
   tile.className = "projects-tile";
   tile.href = routeFor(project);
@@ -347,11 +347,14 @@ function createTile(project, key, depth) {
   tile.tabIndex = -1;
   tile.draggable = false;
   const image = new Image(480, 360);
-  image.src = project.thumbnail;
+  // Issue visible covers first. The extra rows for panning can otherwise
+  // fill the browser's request queue before the opening view is ready.
+  image.loading = onScreen ? "eager" : "lazy";
+  image.fetchPriority = onScreen ? "high" : "low";
   image.alt = "";
   image.decoding = "async";
-  image.loading = "lazy";
   image.draggable = false;
+  image.src = project.thumbnail;
   const body = document.createElement("span");
   body.className = "projects-tile-body";
   const frame = document.createElement("span");
@@ -403,16 +406,17 @@ function renderMap() {
     for (let col = firstCol; col <= lastCol; col++) {
       const key = col + "," + row;
       const project = mapProjects[projectIndex(col, row)];
+      const cell = cellShape(col, row);
+      const x = (cell.x - camera.x) * stepX;
+      const y = (cell.y - camera.y) * stepY;
       let tile = tiles.get(key);
       if (!tile) {
-        tile = createTile(project, key, .3 + modulo(col * 11 + row * 7, 13) / 18);
+        const onScreen = Math.abs(x) < (width + tileWidth) / 2 && Math.abs(y) < height / 2 + tileWidth * .375;
+        tile = createTile(project, key, .3 + modulo(col * 11 + row * 7, 13) / 18, onScreen);
         tiles.set(key, tile);
         tileLayer.append(tile);
       }
       visible.add(key);
-      const cell = cellShape(col, row);
-      const x = (cell.x - camera.x) * stepX;
-      const y = (cell.y - camera.y) * stepY;
       tile.style.width = tileWidth + "px";
       tile.style.transform = `translate3d(${Math.round(width / 2 + x - tileWidth / 2)}px,${Math.round(height / 2 + y - tileWidth * .375)}px,0)`;
       tile.classList.toggle("is-selected", project.id === selectedId);
