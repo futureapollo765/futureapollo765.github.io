@@ -71,8 +71,11 @@ class ScratchSyncTests(unittest.TestCase):
         self.staging = self.root / "staging"
         for folder in (self.assets, self.details, self.staging / "project-details"):
             folder.mkdir(parents=True)
+        self.png = b"\x89PNG\r\n\x1a\n..." + bytes.fromhex("49454e44ae426082")
+        self.cached = {}
         for project_id in (1, 2):
-            (self.assets / f"{project_id}.webp").write_bytes(b"existing curated capture")
+            (self.assets / f"{project_id}.png").write_bytes(self.png)
+            self.cached[project_id] = {"thumbnail": f"./assets/projects/{project_id}.png?v=1"}
         paths = patch.multiple(sync, ROOT=self.root, ASSETS=self.assets, DETAILS=self.details, CATALOG=self.catalog)
         paths.start()
         self.addCleanup(paths.stop)
@@ -92,9 +95,11 @@ class ScratchSyncTests(unittest.TestCase):
     def test_sync_groups_only_owned_projects_and_keeps_every_original_route(self):
         projects = [self.row(1, title="NebulaOS0.2.0"), self.row(2, title="NebulaOS0.1.0")]
         external = self.row(3, title="NebulaOS0.3.0", author={"username": "OtherCreator"})
-        (self.assets / "3.webp").write_bytes(b"favorite cover")
+        def fetch(url):
+            return json.dumps(external).encode() if url == f"{sync.API}/projects/3" else self.png
+
         with patch.object(sync, "listing", side_effect=[projects, [projects[1], external]]), \
-                patch.object(sync, "fetch", return_value=json.dumps(external).encode()), \
+                patch.object(sync, "fetch", side_effect=fetch), \
                 contextlib.redirect_stdout(io.StringIO()):
             sync.main()
         catalog = json.loads(self.catalog.read_text().removeprefix(sync.PREFIX).rstrip(";\n"))
@@ -107,10 +112,25 @@ class ScratchSyncTests(unittest.TestCase):
             self.assertEqual(sync.previous_items()[i]["embed"], f"https://turbowarp.org/{i}/embed?hqpen")
             self.assertTrue((self.details / f"{i}.json").is_file())
 
+    def test_saved_cover_replaces_local_capture_and_rechecks_changed_revision(self):
+        (self.assets / "1.webp").write_bytes(b"old custom capture")
+        previous = {1: {"thumbnail": "./assets/projects/1.webp?v=old"}}
+        with patch.object(sync, "fetch", return_value=self.png) as fetch:
+            item = sync.make_item(self.row(), {1}, previous, self.staging)
+            self.assertEqual(item["thumbnail"], "./assets/projects/1.png?v=1")
+            self.assertEqual((self.staging / "1.png").read_bytes(), self.png)
+            fetch.assert_called_once_with("https://cdn2.scratch.mit.edu/get_image/project/1_480x360.png?v=1")
+            row = self.row(images={"282x218": "cover.png?v=2"})
+            changed = sync.make_item(row, {1}, {1: item}, self.staging)
+            self.assertEqual(changed["thumbnail"], "./assets/projects/1.png?v=2")
+            self.assertEqual(fetch.call_count, 2)
+        with patch.object(sync, "fetch", return_value=self.png[:-2]), self.assertRaises(ValueError):
+            sync.make_item(self.row(), {1}, {}, self.staging)
+
     def test_owned_export_whitelists_text_without_extra_requests(self):
         row = self.row(project_token="DO_NOT_EXPORT_TOKEN", author={"profile": "DO_NOT_EXPORT_PROFILE"})
         with patch.object(sync, "fetch", side_effect=AssertionError("Unexpected API request")):
-            item = sync.make_item(row, {1}, {}, self.staging)
+            item = sync.make_item(row, {1}, self.cached, self.staging)
         self.assertEqual(item["embed"], "https://turbowarp.org/1/embed?hqpen")
         self.assertEqual(item["author"], sync.USER)
         self.assertEqual(item["detailSections"], ["instructions", "notesAndCredits"])
@@ -126,7 +146,7 @@ class ScratchSyncTests(unittest.TestCase):
         detail = self.row(2, instructions="Fresh instructions", description="Fresh notes",
                           author={"username": "PublicCreator", "profile": {"private": "DO_NOT_EXPORT_PROFILE"}},
                           project_token="DO_NOT_EXPORT_TOKEN")
-        previous = {2: {"embed": "https://turbowarp.org/2/embed"}}
+        previous = self.cached
         with patch.object(sync, "fetch", return_value=json.dumps(detail).encode()) as fetch:
             item = sync.make_item(listing, {1}, previous, self.staging)
         fetch.assert_called_once_with(f"{sync.API}/projects/2")
@@ -139,12 +159,12 @@ class ScratchSyncTests(unittest.TestCase):
         row = self.row()
         del row["description"]
         with patch.object(sync, "fetch", return_value=json.dumps(self.row(description="Backfilled")).encode()) as fetch:
-            item = sync.make_item(row, {1}, {}, self.staging)
+            item = sync.make_item(row, {1}, self.cached, self.staging)
         fetch.assert_called_once_with(f"{sync.API}/projects/1")
         self.assertEqual(self.payload()["notesAndCredits"], "Backfilled")
         self.assertEqual(item["detailSections"], ["instructions", "notesAndCredits"])
         with patch.object(sync, "fetch", side_effect=AssertionError("Blank text is valid")):
-            item = sync.make_item(self.row(instructions="", description=None), {1}, {}, self.staging)
+            item = sync.make_item(self.row(instructions="", description=None), {1}, self.cached, self.staging)
         self.assertEqual(self.payload(), {"id": 1, "instructions": "", "notesAndCredits": ""})
         self.assertEqual(item["detailSections"], [])
         for instructions, notes, expected in (
@@ -154,7 +174,7 @@ class ScratchSyncTests(unittest.TestCase):
         ):
             with self.subTest(instructions=instructions, notes=notes), \
                     patch.object(sync, "fetch", side_effect=AssertionError("Whitespace text is valid")):
-                item = sync.make_item(self.row(instructions=instructions, description=notes), {1}, {}, self.staging)
+                item = sync.make_item(self.row(instructions=instructions, description=notes), {1}, self.cached, self.staging)
             self.assertEqual(item["detailSections"], expected)
             self.assertEqual(self.payload()["instructions"], instructions)
             self.assertEqual(self.payload()["notesAndCredits"], notes)
@@ -162,17 +182,17 @@ class ScratchSyncTests(unittest.TestCase):
         del empty_detail["instructions"]
         del empty_detail["description"]
         with patch.object(sync, "fetch", return_value=json.dumps(empty_detail).encode()):
-            item = sync.make_item(empty_detail, {1}, {}, self.staging)
+            item = sync.make_item(empty_detail, {1}, self.cached, self.staging)
         self.assertEqual(item["detailSections"], [])
 
     def test_nonpublic_or_mismatched_details_are_rejected(self):
         with self.assertRaises(ValueError):
-            sync.make_item(self.row(public=False), {1}, {}, self.staging)
+            sync.make_item(self.row(public=False), {1}, self.cached, self.staging)
         with patch.object(sync, "fetch", return_value=json.dumps(self.row(99)).encode()):
             with self.assertRaises(ValueError):
-                sync.make_item(self.row(2), {1}, {}, self.staging)
+                sync.make_item(self.row(2), {1}, self.cached, self.staging)
         with self.assertRaises(ValueError):
-            sync.make_item(self.row(instructions={"unexpected": "structure"}), {1}, {}, self.staging)
+            sync.make_item(self.row(instructions={"unexpected": "structure"}), {1}, self.cached, self.staging)
         self.assertEqual(list((self.staging / "project-details").iterdir()), [])
 
     def test_backfill_and_text_updates_publish_versioned_details(self):
@@ -180,6 +200,9 @@ class ScratchSyncTests(unittest.TestCase):
             "projects": [1], "favorites": [1],
             "items": [{"id": 1, "embed": "https://turbowarp.org/1/embed?hqpen"}],
         }) + ";\n")
+        download = patch.object(sync, "fetch", return_value=self.png)
+        download.start()
+        self.addCleanup(download.stop)
         (self.details / "999.json").write_text("obsolete")
         (self.details / "keep.txt").write_text("unrelated file")
         row = self.row()

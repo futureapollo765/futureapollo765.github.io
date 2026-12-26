@@ -10,7 +10,7 @@ const chapters = [
 ];
 const fmt = n => String(n).padStart(2, "0");
 // Version replaced captures so existing visitors receive the corrected media.
-const captureRevisions = {"glass.webp": "bbf2efd3c227", "glass.mp4": "52ec11c9fa16"};
+const captureRevisions = {"glass.mp4": "52ec11c9fa16"};
 const asset = name => {
   const url = new URL("./assets/studies/" + name, import.meta.url);
   if (captureRevisions[name]) url.searchParams.set("v", captureRevisions[name]);
@@ -84,7 +84,7 @@ export function mountStudies() {
     const video = document.createElement("video");
     video.muted = true; video.playsInline = true; video.loop = true;
     video.preload = "none"; video.disablePictureInPicture = true;
-    video.poster = asset(film + ".webp");
+    video.poster = project.thumbnail;
     art.append(video); aperture.append(art);
     const button = document.createElement("button");
     button.type = "button";

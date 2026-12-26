@@ -21,7 +21,7 @@ def page(count, *items, next_page=None):
 
 def studio(key, **changes):
     return {"id": key, "title": f"Studio {key}", "public": True, "visibility": "visible",
-            "host": 123456, "description": "not for export", **changes}
+            "host": 123456, "history": {"created": "2024-01-01T00:30:00+01:00"}, "description": "not for export", **changes}
 
 
 class StudioTests(unittest.TestCase):
@@ -53,13 +53,15 @@ class StudioTests(unittest.TestCase):
 
     def test_snapshot_has_one_cover_per_id_and_survives_bad_download(self):
         first = page(2, (2, "Second"), (1, "First"))
-        curated = json.dumps([studio(1), studio(3)])
+        curated = json.dumps([studio(1), studio(3, host=54321)])
         images = {1: b"GIF89a...;", 2: b"\xff\xd8\xff...\xff\xd9",
                   3: b"\x89PNG\r\n\x1a\n..." + bytes.fromhex("49454e44ae426082")}
 
         def fetch(url):
             if url == studios.FOLLOWING:
                 return first
+            if url == f"{scratch.API}/users/{scratch.USER}":
+                return json.dumps({"username": scratch.USER, "id": 123456})
             if "/studios/curate?" in url:
                 return curated
             return images[int(url.split("/")[-1].split("_")[0])]
@@ -67,7 +69,7 @@ class StudioTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.object(scratch, "ROOT", Path(tmp)), \
                 patch.object(scratch, "fetch", side_effect=fetch) as download:
             studios.main()
-            self.assertEqual(download.call_count, 5)
+            self.assertEqual(download.call_count, 6)
             manifest = Path(tmp) / "scratch-studios.js"
             raw = manifest.read_text()
             data = json.loads(raw.removeprefix(scratch.PREFIX).rstrip(";\n"))
@@ -75,7 +77,11 @@ class StudioTests(unittest.TestCase):
             self.assertEqual(data["curating"], [1, 3])
             self.assertEqual([i["id"] for i in data["items"]], [2, 1, 3])
             for item in data["items"]:
-                self.assertEqual(set(item), {"id", "title", "thumbnail"})
+                fields = {"id", "title", "thumbnail"}
+                if item["id"] == 1:
+                    fields.add("createdAt")
+                    self.assertEqual(item["createdAt"], "2023-12-31T23:30:00.000Z")
+                self.assertEqual(set(item), fields)
                 cover = Path(tmp) / item["thumbnail"].split("?")[0]
                 self.assertEqual(cover.read_bytes(), images[item["id"]])
             images[1] = b"GIF89a...changed;"

@@ -29,42 +29,50 @@ export default {
     {
       "id": 34439109,
       "title": "FutureOS",
-      "thumbnail": "./assets/studios/34439109.png?v=3abb8f80f98f"
+      "thumbnail": "./assets/studios/34439109.png?v=3abb8f80f98f",
+      "createdAt": "2024-01-05T06:55:18.000Z"
     },
     {
       "id": 51540305,
       "title": "NebulaOS",
-      "thumbnail": "./assets/studios/51540305.png?v=00709386f19e"
+      "thumbnail": "./assets/studios/51540305.png?v=00709386f19e",
+      "createdAt": "2026-04-13T14:00:22.000Z"
     },
     {
       "id": 50975793,
       "title": "Freedom",
-      "thumbnail": "./assets/studios/50975793.png?v=e747ef26af37"
+      "thumbnail": "./assets/studios/50975793.png?v=e747ef26af37",
+      "createdAt": "2025-10-18T01:27:44.000Z"
     },
     {
       "id": 51354683,
       "title": "Design Collections",
-      "thumbnail": "./assets/studios/51354683.png?v=392f1e3b1a80"
+      "thumbnail": "./assets/studios/51354683.png?v=392f1e3b1a80",
+      "createdAt": "2026-02-13T23:56:40.000Z"
     },
     {
       "id": 35317706,
       "title": "One Sprite Templates",
-      "thumbnail": "./assets/studios/35317706.png?v=27bc4ad8a1af"
+      "thumbnail": "./assets/studios/35317706.png?v=27bc4ad8a1af",
+      "createdAt": "2024-06-09T02:09:09.000Z"
     },
     {
       "id": 35214896,
       "title": "Miku!",
-      "thumbnail": "./assets/studios/35214896.jpg?v=cb869afc5c52"
+      "thumbnail": "./assets/studios/35214896.jpg?v=cb869afc5c52",
+      "createdAt": "2024-05-18T23:36:13.000Z"
     },
     {
       "id": 34206026,
       "title": "The Hills",
-      "thumbnail": "./assets/studios/34206026.jpg?v=d2d8c7a71819"
+      "thumbnail": "./assets/studios/34206026.jpg?v=d2d8c7a71819",
+      "createdAt": "2023-11-18T00:45:58.000Z"
     },
     {
       "id": 33633486,
       "title": "Stone And the Broom",
-      "thumbnail": "./assets/studios/33633486.jpg?v=4bb31a06fd3a"
+      "thumbnail": "./assets/studios/33633486.jpg?v=4bb31a06fd3a",
+      "createdAt": "2023-07-20T03:34:27.000Z"
     },
     {
       "id": 50655874,

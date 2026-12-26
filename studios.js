@@ -2,15 +2,7 @@ import catalog from "./scratch-studios.js";
 import { redirectIcon } from "./icons.js";
 import { scrollHomeTo } from "./scroll-motion.js";
 
-function studioLink(studio) {
-  const item = document.createElement("li");
-  const link = document.createElement("a");
-  link.href = `https://scratch.mit.edu/studios/${studio.id}/`;
-  link.target = "_blank";
-  link.rel = "noopener noreferrer";
-  const art = document.createElement("span");
-  art.className = "studios-art";
-  art.setAttribute("aria-hidden", "true");
+export function studioCover(studio) {
   const image = new Image();
   image.alt = "";
   image.loading = "lazy";
@@ -29,7 +21,19 @@ function studioLink(studio) {
     }, { once: true });
   }
   image.src = url;
-  art.append(image);
+  return image;
+}
+
+function studioLink(studio) {
+  const item = document.createElement("li");
+  const link = document.createElement("a");
+  link.href = `https://scratch.mit.edu/studios/${studio.id}/`;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  const art = document.createElement("span");
+  art.className = "studios-art";
+  art.setAttribute("aria-hidden", "true");
+  art.append(studioCover(studio));
   const title = document.createElement("span");
   title.textContent = studio.title;
   link.append(art, title);

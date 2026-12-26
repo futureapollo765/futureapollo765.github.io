@@ -88,7 +88,7 @@ def curating():
                 not isinstance(title, str) or not title.strip() or
                 row.get("public") is not True or row.get("visibility") != "visible"):
             raise ValueError("Invalid or unavailable public Scratch studio")
-        rows[studio_id] = title.strip()
+        rows[studio_id] = row
     return rows
 
 
@@ -112,7 +112,12 @@ def cover(studio_id, staging):
 def main():
     followed, curated = following(), curating()
     # Preserve each list's order and share one image per studio across both.
-    titles = {**followed, **curated}
+    titles = {**followed, **{key: row["title"].strip() for key, row in curated.items()}}
+    # Scratch exposes the current host, not a history of ownership transfers.
+    # Do not attribute other hosts' studios to this portfolio.
+    profile = json.loads(scratch.fetch(f"{scratch.API}/users/{scratch.USER}"))
+    if profile.get("username", "").casefold() != scratch.USER.casefold() or type(profile.get("id")) is not int:
+        raise ValueError("Unexpected Scratch account for studio milestones")
     assets = scratch.ROOT / "assets" / "studios"
     catalog = scratch.ROOT / "scratch-studios.js"
     with tempfile.TemporaryDirectory(prefix=".studio-sync-", dir=scratch.ROOT) as directory:
@@ -121,6 +126,12 @@ def main():
             images = pool.map(lambda key: cover(key, staging), titles)
             items = [{"id": key, "title": titles[key], "thumbnail": image}
                      for key, image in zip(titles, images)]
+        for item in items:
+            studio = curated.get(item["id"])
+            if studio and studio.get("host") == profile["id"]:
+                date = scratch.timestamp_at(studio.get("history") or {}, "created")
+                if date:
+                    item["createdAt"] = date
         snapshot = {"following": list(followed), "curating": list(curated), "items": items}
         source = scratch.PREFIX + json.dumps(snapshot, ensure_ascii=False, indent=2) + ";\n"
         (staging / catalog.name).write_text(source, encoding="utf-8")

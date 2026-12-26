@@ -1,6 +1,8 @@
 import { favorites, projects } from "./project-data.js";
 import { redirectIcon } from "./icons.js";
-import { interruptScrollMotion } from "./scroll-motion.js";
+import catalog from "./scratch-studios.js";
+import { studioCover } from "./studios.js";
+import { interruptScrollMotion, scrollHomeTo } from "./scroll-motion.js";
 
 const dateLabel = new Intl.DateTimeFormat("en-US", {
   month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
@@ -39,11 +41,18 @@ function highlights(dated, years) {
       chosen.add(picks.at(-1));
     } else chosen.add(entries[Math.floor((entries.length - 1) / 2)]);
   }
-  return dated.filter(entry => chosen.has(entry));
+  // Add studio creation dates after project selection, so a new studio
+  // never displaces a featured project or appears in the project picker.
+  const nodes = dated.filter(entry => chosen.has(entry));
+  for (const studio of catalog.items) {
+    const timestamp = Date.parse(studio.createdAt);
+    if (Number.isFinite(timestamp)) nodes.push({ studio, timestamp, year: new Date(timestamp).getUTCFullYear() });
+  }
+  return nodes.sort((a, b) => a.timestamp - b.timestamp);
 }
 
 function releaseCard(entry, startsYear) {
-  const { project, year, timestamp } = entry;
+  const { project, studio, year, timestamp } = entry;
   const item = document.createElement("li");
   item.className = "tl-milestone";
   const yearMark = document.createElement("span");
@@ -51,28 +60,37 @@ function releaseCard(entry, startsYear) {
   yearMark.setAttribute("aria-hidden", "true");
   if (startsYear) yearMark.textContent = year;
   const link = document.createElement("a");
-  link.href = `#projects/${project.id}`;
-  link.className = "tl-project";
-  const image = new Image(480, 360);
-  image.src = new URL(project.thumbnail, import.meta.url);
-  image.loading = "lazy";
-  image.decoding = "async";
+  link.className = studio ? "tl-link tl-studio" : "tl-link tl-project";
+  const image = studio ? studioCover(studio) : new Image(480, 360);
+  if (studio) {
+    link.href = `https://scratch.mit.edu/studios/${studio.id}/`;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+  } else {
+    link.href = `#projects/${project.id}`;
+    image.src = new URL(project.thumbnail, import.meta.url);
+    image.loading = "lazy";
+    image.decoding = "async";
+    image.alt = "";
+  }
   image.draggable = false;
-  image.alt = "";
   const art = document.createElement("span");
   art.className = "tl-art";
   art.append(image);
   const time = document.createElement("time");
-  time.dateTime = project.sharedAt;
+  time.dateTime = studio ? studio.createdAt : project.sharedAt;
   time.textContent = dateLabel.format(timestamp);
-  time.title = new Date(timestamp).toUTCString();
+  const kind = document.createElement("span");
+  kind.className = "tl-kind";
+  kind.textContent = studio ? "Studio" : "Project";
   const title = document.createElement("span");
   title.className = "tl-title";
-  title.textContent = project.title;
+  title.dir = "auto";
+  title.textContent = (project ?? studio).title;
   const icon = document.createElement("span");
   icon.className = "tl-open";
   icon.innerHTML = redirectIcon;
-  link.append(time, art, title, icon);
+  link.append(time, kind, art, title, icon);
   item.append(yearMark, link);
   return item;
 }
@@ -81,7 +99,8 @@ export function mountTimeline() {
   const section = document.querySelector("#project-timeline");
   if (!section || section.childElementCount) return;
   const { dated, undated, years } = archive();
-  if (!projects.length) { section.hidden = true; return; }
+  const nodes = highlights(dated, years);
+  if (!nodes.length && !undated.length) { section.hidden = true; return; }
   section.innerHTML = `
     <div class="tl-stage">
       <div class="tl-header">
@@ -133,7 +152,8 @@ export function mountTimeline() {
     link.click();
     link.remove();
   });
-  if (!dated.length) {
+  picker.parentElement.hidden = !projects.length;
+  if (!nodes.length) {
     viewport.remove();
     yearNav.remove();
     section.querySelector(".tl-controls").remove();
@@ -144,17 +164,16 @@ export function mountTimeline() {
     return;
   }
 
-  const nodes = highlights(dated, years);
   const cards = nodes.map((entry, i) => {
     const card = releaseCard(entry, i === 0 || nodes[i - 1].year !== entry.year);
     list.append(card);
     return card;
   });
-  const yearButtons = [...years.keys()].map(year => {
+  const yearButtons = [...new Set(nodes.map(node => node.year))].map(year => {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = year;
-    button.addEventListener("click", () => goTo(nodes.findIndex(node => node.year === year)));
+    button.addEventListener("click", () => goTo(nodes.findIndex(node => node.year === year), true));
     yearNav.append(button);
     return button;
   });
@@ -164,7 +183,7 @@ export function mountTimeline() {
   yearNav.append(yearIndicator);
 
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-  let pinned = false, controlledX = 0;
+  let pinned = false, controlledX = 0, axis = 1;
   let maxScroll = 0;
   let travel = 0;
   let header = 0;
@@ -186,16 +205,14 @@ export function mountTimeline() {
   }
 
   function position(i) {
-    const span = cards.at(-1).offsetLeft - cards[0].offsetLeft;
-    return span ? maxScroll * (cards[i].offsetLeft - cards[0].offsetLeft) / span : 0;
+    return cards.length > 1 ? maxScroll * i / (cards.length - 1) : 0;
   }
   function display() {
     if (!section.offsetWidth) return;
-    const distance = viewport.scrollLeft;
-    let i = 0;
-    for (let j = 1; j < cards.length; j++) {
-      if (Math.abs(position(j) - distance) < Math.abs(position(i) - distance)) i = j;
-    }
+    const distance = clamp(axis * viewport.scrollLeft, maxScroll);
+    // All milestones share one width. Map the normalized position directly
+    // without reading every card's layout on every scroll frame.
+    const i = maxScroll ? Math.round(distance / maxScroll * (cards.length - 1)) : 0;
     if (i !== active) {
       active = i;
       cards.forEach((card,n) => card.classList.toggle("tl-current", n === i));
@@ -216,7 +233,7 @@ export function mountTimeline() {
       // remainder so End reaches the last card and disables Next reliably.
       const offset = header - section.getBoundingClientRect().top;
       const progress = offset <= 1 ? 0 : offset >= travel - 1 ? 1 : offset / travel;
-      viewport.scrollLeft = progress * maxScroll;
+      viewport.scrollLeft = axis * progress * maxScroll;
       controlledX = viewport.scrollLeft;
     }
     display();
@@ -226,6 +243,7 @@ export function mountTimeline() {
   }
   function measure() {
     if (!section.offsetWidth) return;
+    axis = getComputedStyle(viewport).direction === "rtl" ? -1 : 1;
     header = parseFloat(getComputedStyle(section).getPropertyValue("--header")) || 0;
     indicatedButton = null;
     // Read height in the same resize pass as the other sections. WebKit can
@@ -244,30 +262,38 @@ export function mountTimeline() {
     section.style.setProperty("--tl-travel", `${travel}px`);
     queue();
   }
-  function goTo(i, moveFocus = false) {
-    interruptScrollMotion();
-    i = clamp(i, cards.length - 1);
-    if (moveFocus) cards[i].querySelector("a").focus({preventScroll:true});
-    const x = position(i);
-    if (pinned) {
+  function goTo(i, animate = false) {
+    const x = position(clamp(i, cards.length - 1));
+    if (pinned && maxScroll) {
+      // Move the document itself, so the next gesture resumes at the
+      // visible milestone. The shared spring also cancels a previous jump.
       const top = window.scrollY + section.getBoundingClientRect().top - header;
-      window.scrollTo({ top: top + travel * x / maxScroll, behavior: "instant" });
+      scrollHomeTo(top + travel * x / maxScroll, animate);
+      if (animate) return;
+    } else {
+      interruptScrollMotion();
+      if (animate && !reduce.matches && !document.documentElement.classList.contains("motion-paused")) {
+        viewport.scrollTo({left: axis * x, behavior: "smooth"});
+        return;
+      }
     }
-    viewport.scrollLeft = x;
+    viewport.scrollLeft = axis * x;
     controlledX = viewport.scrollLeft;
     display();
   }
 
-  previous.addEventListener("click", () => goTo(active - 1));
-  next.addEventListener("click", () => goTo(active + 1));
+  previous.addEventListener("click", () => goTo(active - 1, true));
+  next.addEventListener("click", () => goTo(active + 1, true));
   viewport.addEventListener("keydown", event => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const focused = cards.indexOf(event.target.closest(".tl-milestone"));
     const from = focused >= 0 ? focused : Math.max(0, active);
-    const to = {ArrowLeft:from - 1, ArrowRight:from + 1, Home:0, End:cards.length - 1}[event.key];
+    const to = {ArrowLeft:from - axis, ArrowRight:from + axis, Home:0, End:cards.length - 1}[event.key];
     if (to === undefined) return;
     event.preventDefault();
-    goTo(to, true);
+    const index = clamp(to, cards.length - 1);
+    cards[index].querySelector("a").focus({preventScroll:true});
+    if (active !== index) goTo(index);
   });
   viewport.addEventListener("focusin", event => {
     const i = cards.indexOf(event.target.closest(".tl-milestone"));
@@ -279,7 +305,7 @@ export function mountTimeline() {
     const top = section.getBoundingClientRect().top;
     if (pinned && Math.abs(viewport.scrollLeft - controlledX) > 1 && top <= header + 2 && top >= header - travel - 2) {
       controlledX = viewport.scrollLeft;
-      window.scrollTo({top:window.scrollY + top - header + travel * controlledX / maxScroll, behavior:"instant"});
+      window.scrollTo({top:window.scrollY + top - header + travel * axis * controlledX / maxScroll, behavior:"instant"});
     }
     display();
   }, {passive:true});

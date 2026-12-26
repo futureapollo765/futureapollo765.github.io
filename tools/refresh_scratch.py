@@ -1,4 +1,5 @@
 """Refresh public Scratch projects, covers, share dates, and on-demand details."""
+import argparse
 import concurrent.futures
 from datetime import datetime, timezone
 import hashlib
@@ -9,7 +10,7 @@ import re
 import tempfile
 import time
 from urllib.error import HTTPError, URLError
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -121,8 +122,8 @@ def previous_items():
     return {row["id"]: row for row in json.loads(raw)["items"]}
 
 
-def shared_at(history):
-    value = history.get("shared")
+def timestamp_at(history, field):
+    value = history.get(field)
     if not isinstance(value, str):
         return None
     try:
@@ -180,33 +181,26 @@ def make_item(row, owned_ids, previous, staging):
         raise ValueError(f"Missing public Scratch author for {project_id}")
     details, sections = project_details(project_id, source, staging)
 
-    # Locally curated running-stage captures take priority over Scratch cover art.
-    name = f"{project_id}.webp"
-    thumbnail = f"./assets/projects/{name}"
-    if (ASSETS / name).exists():
-        # Revisions follow the actual capture, so returning visitors see a new
-        # curated image and routine catalog refreshes keep the same cache key.
-        revision = hashlib.sha256((ASSETS / name).read_bytes()).hexdigest()[:12]
-        thumbnail += f"?v={revision}"
-    else:
-        version = parse_qs(urlsplit(row["images"]["282x218"]).query).get("v", [history.get("modified")])[0]
-        query = f"?v={version}" if version else ""
-        name = f"{project_id}.png"
-        thumbnail = f"./assets/projects/{name}{query}"
-        if previous.get(project_id, {}).get("thumbnail") != thumbnail or not (ASSETS / name).exists():
-            url = f"https://cdn2.scratch.mit.edu/get_image/project/{project_id}_480x360.png{query}"
-            png = fetch(url)
-            if not png.startswith(b"\x89PNG\r\n\x1a\n"):
-                raise ValueError(f"Invalid Scratch thumbnail for {project_id}")
-            (staging / name).write_bytes(png)
+    # Scratch's saved stage is authoritative for every upload, including
+    # archived builds. The same revision is available at the native 4:3 size.
+    version = parse_qs(urlsplit(row["images"]["282x218"]).query).get("v", [history.get("modified")])[0]
+    query = "?" + urlencode({"v": version}) if version else ""
+    name = f"{project_id}.png"
+    thumbnail = f"./assets/projects/{name}{query}"
+    if not version or previous.get(project_id, {}).get("thumbnail") != thumbnail or not (ASSETS / name).exists():
+        url = f"https://cdn2.scratch.mit.edu/get_image/project/{project_id}_480x360.png{query}"
+        png = fetch(url)
+        if not png.startswith(b"\x89PNG\r\n\x1a\n") or not png.endswith(bytes.fromhex("49454e44ae426082")):
+            raise ValueError(f"Invalid Scratch thumbnail for {project_id}")
+        (staging / name).write_bytes(png)
 
     embed = f"https://turbowarp.org/{project_id}/embed?hqpen"
-    return {"id": project_id, "title": row["title"], "author": author, "sharedAt": shared_at(history),
+    return {"id": project_id, "title": row["title"], "author": author, "sharedAt": timestamp_at(history, "shared"),
             "thumbnail": thumbnail, "embed": embed, "details": details, "detailSections": sections}
 
 
-def main():
-    previous = previous_items()
+def main(refresh_covers=False):
+    previous = {} if refresh_covers else previous_items()
     projects = listing("projects")
     favorites = listing("favorites")
     owned = {row["id"] for row in projects}
@@ -248,4 +242,6 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--refresh-covers", action="store_true", help="Recheck even unchanged Scratch thumbnails")
+    main(refresh_covers=parser.parse_args().refresh_covers)

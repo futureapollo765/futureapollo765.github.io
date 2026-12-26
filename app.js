@@ -18,7 +18,6 @@ const studios = document.getElementById("studios");
 const sites = document.getElementById("sites");
 const header = document.querySelector(".site-header");
 let currentView;
-let activeNav;
 let pendingHomeProject = null;
 let pendingMedia = null;
 
@@ -28,23 +27,6 @@ mountSites(sites);
 const restoreStudy = mountStudies();
 mountTimeline();
 const interruptScroll = mountScrollMotion();
-
-function updateNav() {
-  let next = currentView;
-  if (currentView === "home") {
-    // Keep Studios current even if the next section fits on a tall display.
-    const box = studios.getBoundingClientRect();
-    const line = Math.min(innerHeight * .45, header.offsetHeight + box.height / 2);
-    if (sites.getBoundingClientRect().top <= line) next = "sites";
-    else if (box.top <= line) next = "studios";
-  }
-  if (next === activeNav) return;
-  activeNav = next;
-  nav.forEach(link => {
-    if (link.dataset.nav === next) link.setAttribute("aria-current", next === currentView ? "page" : "location");
-    else link.removeAttribute("aria-current");
-  });
-}
 
 // A change in zoom or orientation can add thousands of pixels to the
 // pinned sequences above the reader. Remember the section under the header,
@@ -79,10 +61,7 @@ function rememberPosition() {
   readingSpot = { section, progress, content };
 }
 
-window.addEventListener("scroll", () => {
-  rememberPosition();
-  updateNav();
-}, { passive: true });
+window.addEventListener("scroll", rememberPosition, { passive: true });
 window.addEventListener("resize", () => {
   viewportWidth = innerWidth;
   viewportHeight = innerHeight;
@@ -95,7 +74,6 @@ window.addEventListener("resize", () => {
     // when a short window temporarily has no pinned scroll distance.
     restoredY = scrollY;
   }
-  updateNav();
 });
 
 function renderRoute() {
@@ -111,7 +89,10 @@ function renderRoute() {
 
   home.hidden = view !== "home";
   gallery.hidden = view !== "projects";
-  updateNav();
+  nav.forEach(link => {
+    if (link.dataset.nav === view) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
 
   document.title = "FutureApollo765 — " + (view === "projects" ? "Projects" : "Home");
   if (changed && view === "projects") window.scrollTo(0, 0);

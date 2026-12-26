@@ -179,10 +179,27 @@
   transition: border-color .2s, filter .2s, box-shadow .25s;
 }
 
+.projects-tile-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-block-start: 6px;
+}
+
+.projects-tile-caption .project-versions-badge {
+  position: static;
+  flex: none;
+  padding: 0;
+  gap: 3px;
+  border: none;
+  background: none;
+  color: #bdbdbd;
+}
+
 .projects-tile-name {
   display: block;
-  max-width: 100%;
-  margin-block-start: 6px;
+  min-width: 0;
   overflow: hidden;
   color: #acacac;
   font-size: clamp(11px, 1vw, 14px);
@@ -221,6 +238,7 @@
   position: absolute;
   right: 6px;
   bottom: 6px;
+  max-width: calc(100% - 12px);
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -228,8 +246,8 @@
   border-radius: 2px;
   background: #111113ed;
   color: #fff;
-  font-size: 10px;
-  line-height: 1;
+  font-size: 11px;
+  line-height: 1.2;
   opacity: 0;
   transform: translateY(4px);
   transition: opacity .18s, transform .2s;

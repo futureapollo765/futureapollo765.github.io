@@ -35,7 +35,7 @@ const studioPicks = new Set(openingIds.map(id => latestProject(findProject(id)))
 const otherProjects = projects.filter(project => !studioPicks.has(project));
 const spread = (id) => Math.imul(id ^ (id >>> 16), 2654435761) >>> 0;
 const mapProjects = [...studioPicks, ...otherProjects.sort((a, b) => spread(a.id) - spread(b.id))];
-const camera = { x: projects.length > 1 ? 1.55 : 0, y: projects.length > 1 ? 1.3 : 0, zoom: 1 };
+const camera = { x: projects.length > 1 ? 1.5 : 0, y: projects.length > 1 ? 1.55 : 0, zoom: 1 };
 
 let mapView, viewport, tileLayer, picker, mapStatus;
 let detail, detailImage, detailTitle, playLink, sourceLink;
@@ -298,18 +298,16 @@ function projectIndex(col, row) {
 }
 
 function cellShape(col, row) {
-  const seed = (Math.imul(col, 73856093) ^ Math.imul(row, 19349663)) >>> 0;
-  return {
-    x: col + (seed % 17 - 8) * .008,
-    y: row + (modulo(col, 2) ? -.19 : .13) + (seed % 11 - 5) * .011,
-    width: .65 + (seed % 19) * .009,
-  };
+  // Give every cover the same footprint. A steady offset between columns
+  // keeps the map legible as the eye follows a row across chunk boundaries.
+  const stagger = projects.length === 1 ? 0 : modulo(col, 2) ? -.11 : .11;
+  return { x: col, y: row + stagger };
 }
 
 function measureMap() {
   const width = viewport.clientWidth;
   const height = viewport.clientHeight;
-  const unit = Math.max(138, Math.min(300, height * .94, width < 640 ? width * .43 : width * .205));
+  const unit = Math.max(138, Math.min(300, height * .94, width * .43, Math.max(202, width * .205)));
   layout = { width, height, unit, stepX: unit * camera.zoom, stepY: unit * .91 * camera.zoom };
 }
 
@@ -343,9 +341,12 @@ function createTile(project, key, depth) {
   label.className = "projects-tile-name";
   label.textContent = project.title;
   frame.append(image, open);
-  addVersionBadge(frame, project);
+  const caption = document.createElement("span");
+  caption.className = "projects-tile-caption";
+  caption.append(label);
+  addVersionBadge(caption, project);
   if (project.group) tile.setAttribute("aria-label", `${project.title}, ${project.group.versions.length} versions`);
-  body.append(frame, label);
+  body.append(frame, caption);
   tile.append(body);
   return tile;
 }
@@ -363,6 +364,7 @@ function renderMap() {
   if (zoomLabel.textContent !== percent) zoomLabel.textContent = percent;
   zoomOut.disabled = camera.zoom <= minZoom + .001;
   zoomIn.disabled = camera.zoom >= maxZoom - .001;
+  const tileWidth = Math.round(stepX * .78);
   const halfCols = width / (2 * stepX);
   const halfRows = height / (2 * stepY);
   const visible = new Set();
@@ -385,7 +387,6 @@ function renderMap() {
       }
       visible.add(key);
       const cell = cellShape(col, row);
-      const tileWidth = Math.round(cell.width * stepX);
       const x = (cell.x - camera.x) * stepX;
       const y = (cell.y - camera.y) * stepY;
       tile.style.width = tileWidth + "px";

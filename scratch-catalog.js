@@ -769,7 +769,7 @@ export default {
       "title": "FutureOS",
       "author": "FutureApollo765",
       "sharedAt": "2026-12-15T22:37:31.000Z",
-      "thumbnail": "./assets/projects/953460273.webp?v=43d5877f75c7",
+      "thumbnail": "./assets/projects/953460273.png?v=1797390861",
       "embed": "https://turbowarp.org/953460273/embed?hqpen",
       "details": "./assets/project-details/953460273.json?v=7efa12eda975",
       "detailSections": [
@@ -1012,7 +1012,7 @@ export default {
       "title": "Liquid Glass V2",
       "author": "FutureApollo765",
       "sharedAt": "2026-11-06T12:59:08.000Z",
-      "thumbnail": "./assets/projects/1406787990.webp?v=bbf2efd3c227",
+      "thumbnail": "./assets/projects/1406787990.png?v=1793996817",
       "embed": "https://turbowarp.org/1406787990/embed?hqpen",
       "details": "./assets/project-details/1406787990.json?v=b58b5475329f",
       "detailSections": [
@@ -1049,7 +1049,7 @@ export default {
       "title": "StageManager",
       "author": "FutureApollo765",
       "sharedAt": "2026-10-08T18:12:25.000Z",
-      "thumbnail": "./assets/projects/1083676575.webp?v=7988523b3866",
+      "thumbnail": "./assets/projects/1083676575.png?v=1791483272",
       "embed": "https://turbowarp.org/1083676575/embed?hqpen",
       "details": "./assets/project-details/1083676575.json?v=204af050ed58",
       "detailSections": [
@@ -1062,7 +1062,7 @@ export default {
       "title": "UI Engine 2.3",
       "author": "FutureApollo765",
       "sharedAt": "2026-10-08T17:46:33.000Z",
-      "thumbnail": "./assets/projects/1388418319.webp?v=08a6011414f1",
+      "thumbnail": "./assets/projects/1388418319.png?v=1791481593",
       "embed": "https://turbowarp.org/1388418319/embed?hqpen",
       "details": "./assets/project-details/1388418319.json?v=26c21d3101b0",
       "detailSections": [
@@ -1074,7 +1074,7 @@ export default {
       "title": "NebulaOS0.1.0",
       "author": "FutureApollo765",
       "sharedAt": "2026-09-07T00:59:40.000Z",
-      "thumbnail": "./assets/projects/1378633467.webp?v=718d4bcfa7a7",
+      "thumbnail": "./assets/projects/1378633467.png?v=1788743219",
       "embed": "https://turbowarp.org/1378633467/embed?hqpen",
       "details": "./assets/project-details/1378633467.json?v=6a93adb24840",
       "detailSections": [
@@ -1148,7 +1148,7 @@ export default {
       "title": "Pathfinder",
       "author": "FutureApollo765",
       "sharedAt": "2026-06-23T03:10:44.000Z",
-      "thumbnail": "./assets/projects/1334587822.webp?v=003a96eae8ba",
+      "thumbnail": "./assets/projects/1334587822.png?v=1782184516",
       "embed": "https://turbowarp.org/1334587822/embed?hqpen",
       "details": "./assets/project-details/1334587822.json?v=35d2913efd56",
       "detailSections": [
@@ -1184,7 +1184,7 @@ export default {
       "title": "Liquid Glass",
       "author": "FutureApollo765",
       "sharedAt": "2026-05-12T16:41:49.000Z",
-      "thumbnail": "./assets/projects/1294673188.webp?v=4345cd7e65e5",
+      "thumbnail": "./assets/projects/1294673188.png?v=1793850787",
       "embed": "https://turbowarp.org/1294673188/embed?hqpen",
       "details": "./assets/project-details/1294673188.json?v=508195984685",
       "detailSections": [
@@ -1210,7 +1210,7 @@ export default {
       "title": "D.O.T.S. Projector",
       "author": "FutureApollo765",
       "sharedAt": "2026-05-07T20:18:45.000Z",
-      "thumbnail": "./assets/projects/1317352635.webp?v=79d4e0f1c3f1",
+      "thumbnail": "./assets/projects/1317352635.png?v=1778203965",
       "embed": "https://turbowarp.org/1317352635/embed?hqpen",
       "details": "./assets/project-details/1317352635.json?v=79b16aa2ccf1",
       "detailSections": [
@@ -1460,7 +1460,7 @@ export default {
       "title": "Star Night",
       "author": "FutureApollo765",
       "sharedAt": "2026-01-07T03:22:21.000Z",
-      "thumbnail": "./assets/projects/1214545266.webp?v=8011f73d5435",
+      "thumbnail": "./assets/projects/1214545266.png?v=1767756141",
       "embed": "https://turbowarp.org/1214545266/embed?hqpen",
       "details": "./assets/project-details/1214545266.json?v=42ad595c1d5f",
       "detailSections": [
@@ -2053,7 +2053,7 @@ export default {
       "title": "The Hills",
       "author": "FutureApollo765",
       "sharedAt": "2023-11-18T00:47:57.000Z",
-      "thumbnail": "./assets/projects/926613453.webp?v=d910837dfcdc",
+      "thumbnail": "./assets/projects/926613453.png?v=1708047941",
       "embed": "https://turbowarp.org/926613453/embed?hqpen",
       "details": "./assets/project-details/926613453.json?v=513f503736fc",
       "detailSections": [
