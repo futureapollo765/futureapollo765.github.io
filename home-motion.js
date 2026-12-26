@@ -1,3 +1,4 @@
+import { t } from "./language.js";
 import { projects } from "./project-data.js";
 import { mountProjectIndex } from "./project-index.js";
 import { scrollHomeTo } from "./scroll-motion.js";
@@ -56,6 +57,12 @@ export function refreshHomeMotion() {
   requestAnimationFrame(updateSequence);
 }
 
+function updateLabel() {
+  const label = t(reduce.matches ? "reduced" : enabled ? "pause" : "resume");
+  toggle.setAttribute("aria-label", label);
+  toggle.title = label;
+}
+
 function updatePreference() {
   const next = !reduce.matches && !pausedByUser;
   const preserve = enabled !== next && !home.hidden && lastProgress !== -1;
@@ -66,9 +73,7 @@ function updatePreference() {
   enabled = next;
   document.documentElement.classList.toggle("motion-paused", !enabled);
   toggle.disabled = reduce.matches;
-  const label = reduce.matches ? "Reduced motion enabled" : enabled ? "Pause motion" : "Resume motion";
-  toggle.setAttribute("aria-label", label);
-  toggle.title = label;
+  updateLabel();
   orbit.dispatchEvent(new CustomEvent("orbitmotion", { detail: enabled }));
   window.dispatchEvent(new CustomEvent("studio-motion", { detail: enabled }));
   lastProgress = -1;
@@ -94,7 +99,8 @@ export function enterHome() {
 }
 
 if (!projects.length) {
-  cue.lastChild.textContent = "Open project map";
+  cue.dataset.i18n = "fullMap";
+  cue.lastChild.textContent = t("fullMap");
   sequence.classList.add("no-favorites");
 }
 updatePreference();
@@ -105,6 +111,7 @@ toggle.addEventListener("click", () => {
   } catch {}
   updatePreference();
 });
+window.addEventListener("studio-language", updateLabel);
 reduce.addEventListener("change", updatePreference);
 window.addEventListener("studio-intro-ended", revealHome);
 window.addEventListener("scroll", refreshHomeMotion, { passive: true });

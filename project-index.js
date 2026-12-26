@@ -1,3 +1,4 @@
+import { t, versionCount, language } from "./language.js";
 import { projects } from "./project-data.js";
 import { createIndexLettering } from "./index-lettering.js";
 import { interruptScrollMotion } from "./scroll-motion.js";
@@ -46,6 +47,14 @@ export function mountProjectIndex(stage) {
   new ResizeObserver(([e])=>{if(e.contentRect.width!==fromTextWidth){fromTextWidth=e.contentRect.width;fitTitle();}}).observe(panel.querySelector(".index-copy"));
   document.fonts?.ready.then(fitTitle);
 
+  function projectCaption() {
+    const project = entries[presentedProject-1];
+    if (!project) return;
+    link.setAttribute("aria-label", t("openTitle", project));
+    count.textContent = fmt(presentedProject) + " / " + fmt(entries.length) +
+      (project.group ? " · " + versionCount(project.group.versions.length) : "");
+  }
+
   function scene(from,to,phase) {
     const t = clamp(phase), moving = from!==to && t>0 && t<1;
     const blend = from===0 ? (to===0 ? 0 : t) : to===0 ? 1-t : 1;
@@ -71,9 +80,7 @@ export function mountProjectIndex(stage) {
     if (projectNumber!==presentedProject) {
       presentedProject=projectNumber;
       link.href = cover.href = "#projects/"+project.id;
-      link.setAttribute("aria-label","Open "+project.title);
-      count.textContent = fmt(projectNumber)+" / "+fmt(entries.length) +
-        (project.group ? " · "+project.group.versions.length+" versions" : "");
+      projectCaption();
       plateNumber.textContent = fmt(projectNumber);
     }
     const mark = from+(to-from)*t;
@@ -210,24 +217,41 @@ export function mountProjectIndex(stage) {
     const index = i - 1;
     const button = document.createElement("button");
     button.type = "button";
-    button.setAttribute("aria-label", item ? "Preview " + item.title : "Show orbital assembly");
     const number = document.createElement("span");
     number.className = "deck-number";
     number.textContent = item ? fmt(i) : "◎";
     const label = document.createElement("span");
     label.className = "deck-label";
-    label.textContent = item?.title ?? "Orbit";
+    label.dir = "auto";
+    if (item) label.textContent = item.title;
     button.append(number, label); choices.append(button);
     button.addEventListener("click", () => choose(index));
-    button.addEventListener("pointerenter", event => {
-      if (!fine.matches || event.pointerType === "touch" || choices.contains(document.activeElement) && document.activeElement.matches(":focus-visible") || panel.contains(document.activeElement)) return;
-      cancelHover();
-      // Hover uses the same document anchor as a click. The next wheel gesture
-      // therefore continues from this station instead of an old scroll stage.
-      hoverTimer = setTimeout(() => choose(index), 110);
-    });
     button.addEventListener("pointerleave", cancelHover);
   }
+  // WebKit can send pointermove at the same coordinates after a scroll or
+  // reflow. Only real motion into a station may override keyboard or scroll.
+  let pointerX, pointerY;
+  window.addEventListener("pointermove", event => {
+    if (event.pointerType !== "mouse" || (event.clientX === pointerX && event.clientY === pointerY)) return;
+    pointerX = event.clientX;
+    pointerY = event.clientY;
+    if (!fine.matches || event.buttons || hoverTimer || !choices.contains(event.target)) return;
+    const station = [...choices.children].indexOf(event.target.closest("button"));
+    if (station < 0 || station === desired) return;
+    if ((choices.contains(document.activeElement) && document.activeElement.matches(":focus-visible")) || panel.contains(document.activeElement)) return;
+    hoverTimer = setTimeout(() => choose(station - 1), 110);
+  }, { passive: true });
+  function translateIndex() {
+    cancelHover();
+    projectCaption();
+    [...choices.children].forEach((button, i) => {
+      button.setAttribute("aria-label", i ? t("previewTitle", entries[i-1]) : t("showOrbit"));
+      if (!i) button.querySelector(".deck-label").textContent = t("orbit");
+    });
+    fitTitle();
+  }
+  translateIndex();
+  window.addEventListener("studio-language", translateIndex);
   choices.addEventListener("keydown", event => {
     const i = [...choices.children].indexOf(event.target);
     if (i < 0 || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -238,7 +262,8 @@ export function mountProjectIndex(stage) {
       return;
     }
     const n = choices.children.length;
-    const next = {ArrowRight:(i + 1) % n, ArrowLeft:(i+n-1) % n, Home:0, End:n-1}[event.key];
+    const step = language.dir === "rtl" ? -1 : 1;
+    const next = {ArrowRight:(i+n+step) % n, ArrowLeft:(i+n-step) % n, Home:0, End:n-1}[event.key];
     if (next === undefined) return;
     event.preventDefault(); choose(next - 1, true);
   });
@@ -271,7 +296,8 @@ export function mountProjectIndex(stage) {
     if (!swipe || event.pointerId !== swipe.id) return;
     const dx = event.clientX - swipe.x;
     cancelClick = swipe.moved && event.type === "pointerup";
-    if (cancelClick && Math.abs(dx) > 30) choose((Math.max(0,active-1) + (dx < 0 ? 1 : -1) + entries.length) % entries.length);
+    const step = (dx < 0) !== (language.dir === "rtl") ? 1 : -1;
+    if (cancelClick && Math.abs(dx) > 30) choose((Math.max(0,active-1) + step + entries.length) % entries.length);
     swipe = null; windowEl.style.removeProperty("--scrub");
   }
   cover.addEventListener("pointerup",endSwipe);

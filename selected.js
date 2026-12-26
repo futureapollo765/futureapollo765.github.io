@@ -1,18 +1,23 @@
-import { favorites, projects } from "./project-data.js";
+import { t, translate, versionCount } from "./language.js";
+import { favorites, projects, findProject } from "./project-data.js";
 import { addVersionBadge } from "./project-versions.js";
 import { redirectIcon } from "./icons.js";
 
 const svg = path => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="${path}"/></svg>`;
 const modulo = (value, limit) => ((value % limit) + limit) % limit;
 
+function labelCard(link, project) {
+  const versions = project.group ? " · " + versionCount(project.group.versions.length) : "";
+  link.setAttribute("aria-label", t(project.author ? "openBy" : "openTitle", project) + versions);
+  const author = link.querySelector(".sf-author");
+  if (author) author.textContent = t("by", project);
+}
+
 function projectCard(project, large) {
   const link = document.createElement("a");
   link.className = large ? "sf-poster" : "sf-tile";
   link.href = `#projects/${project.id}`;
   link.draggable = false;
-  const versions = project.group ? `, ${project.group.versions.length} versions` : "";
-  link.setAttribute("aria-label", `Open ${project.title}${project.author ? ` by ${project.author}` : ""}${versions}`);
-
   const art = document.createElement("span");
   art.className = "sf-art";
   const image = new Image(480, 360);
@@ -31,18 +36,19 @@ function projectCard(project, large) {
   caption.className = "sf-caption";
   const title = document.createElement("span");
   title.className = "sf-title";
+  title.dir = "auto";
   title.textContent = project.title;
   caption.append(title);
   if (large && project.author) {
     const author = document.createElement("span");
     author.className = "sf-author";
-    author.textContent = `By ${project.author}`;
     caption.append(author);
   }
   const action = document.createElement("span");
   action.className = "sf-open";
-  action.innerHTML = `<span>Open project</span>${redirectIcon}`;
+  action.innerHTML = `<span data-i18n="openProject"></span>${redirectIcon}`;
   link.append(caption, action);
+  labelCard(link, project);
   return link;
 }
 
@@ -267,16 +273,16 @@ export function mountSelectedWork() {
 
   mount.innerHTML = `
     <div class="sf-heading">
-      <div><p class="sf-collection">${favorites.length ? "Scratch favorites" : "Scratch projects"}</p><h2 id="featured-title">Selected work</h2></div>
+      <div><p class="sf-collection" data-i18n="${favorites.length ? "favorites" : "scratchProjects"}"></p><h2 id="featured-title" data-i18n="selected"></h2></div>
       <div class="sf-controls">
-        <span class="sf-scrub-hint" aria-hidden="true">Drag to browse</span>
-        <button type="button" class="sf-pause" aria-label="Pause project rows"></button>
+        <span class="sf-scrub-hint" aria-hidden="true" data-i18n="drag"></span>
+        <button type="button" class="sf-pause"></button>
       </div>
     </div>
-    <span class="sf-key-help" id="sf-key-help">Use the left and right arrow keys to browse. Enter opens the focused project.</span>
-    <div class="sf-stage sf-lane" role="group" aria-label="Public Scratch favorites" aria-describedby="sf-key-help" aria-keyshortcuts="ArrowLeft ArrowRight Home End"></div>
-    <div class="sf-ribbon sf-lane" role="group" aria-label="Shared Scratch projects, first row" aria-describedby="sf-key-help" aria-keyshortcuts="ArrowLeft ArrowRight Home End"></div>
-    <div class="sf-ribbon sf-lane" role="group" aria-label="Shared Scratch projects, second row" aria-describedby="sf-key-help" aria-keyshortcuts="ArrowLeft ArrowRight Home End"></div>`;
+    <span class="sf-key-help" id="sf-key-help" data-i18n="rowHelp"></span>
+    <div class="sf-stage sf-lane" role="group" data-label="publicFavorites" aria-describedby="sf-key-help" aria-keyshortcuts="ArrowLeft ArrowRight Home End"></div>
+    <div class="sf-ribbon sf-lane" role="group" data-label="firstRow" aria-describedby="sf-key-help" aria-keyshortcuts="ArrowLeft ArrowRight Home End"></div>
+    <div class="sf-ribbon sf-lane" role="group" data-label="secondRow" aria-describedby="sf-key-help" aria-keyshortcuts="ArrowLeft ArrowRight Home End"></div>`;
 
   const start = Math.max(0, favorites.findIndex(project => project.id === 1406787990));
   const featured = [...favorites.slice(start), ...favorites.slice(0, start)];
@@ -330,7 +336,7 @@ export function mountSelectedWork() {
 
   function sync() {
     const globalPause = document.documentElement.classList.contains("motion-paused") || reduced.matches;
-    const label = globalPause ? "Automatic movement is paused" : paused ? "Resume project rows" : "Pause project rows";
+    const label = t(globalPause ? "rowsPaused" : paused ? "resumeRows" : "pauseRows");
     if (pause.title !== label) {
       pause.title = label;
       pause.setAttribute("aria-label", label);
@@ -348,6 +354,14 @@ export function mountSelectedWork() {
     }
   }
 
+  translate(mount);
+  window.addEventListener("studio-language", () => {
+    // Include the repeated groups used for seamless wrapping.
+    for (const link of mount.querySelectorAll(".sf-lane a")) {
+      labelCard(link, findProject(link.hash.slice("#projects/".length)));
+    }
+    sync();
+  });
   pause.addEventListener("click", () => { paused = !paused; sync(); });
   new IntersectionObserver(([entry]) => {
     inView = entry.isIntersecting;

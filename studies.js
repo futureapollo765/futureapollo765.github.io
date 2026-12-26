@@ -1,12 +1,13 @@
+import { language, t, translate } from "./language.js";
 import { findProject } from "./project-data.js";
 import { redirectIcon } from "./icons.js";
 import { scrollHomeTo } from "./scroll-motion.js";
 
 // The films show the corresponding public Scratch work running in TurboWarp.
 const chapters = [
-  { id:926613453, film:"hills", field:"Arcade", copy:"A tank and a moonlit ridgeline. Aim across the hills and press Space to fire." },
-  { id:1334587822, film:"pathfinder", field:"Pathfinding", copy:"A line traces an A* search around rectangular obstacles. A smaller search angle buys precision at the cost of more computation." },
-  { id:1406787990, film:"glass", field:"Interface design", copy:"Open the options panel and explore layered glass menus over the image beneath." },
+  { id:926613453, film:"hills" },
+  { id:1334587822, film:"pathfinder" },
+  { id:1406787990, film:"glass" },
 ];
 const fmt = n => String(n).padStart(2, "0");
 // Version replaced captures so existing visitors receive the corrected media.
@@ -42,12 +43,12 @@ export function mountStudies() {
   if (!records.length) { root.hidden = true; return; }
   root.innerHTML = `
     <div class="studies-stage">
-      <header class="studies-head"><h2 id="studies-title">Project studies</h2><span aria-hidden="true"><b>01</b> / ${fmt(records.length)}</span></header>
+      <header class="studies-head"><h2 id="studies-title" data-i18n="studies"></h2><span aria-hidden="true"><b>01</b> / ${fmt(records.length)}</span></header>
       <div class="studies-body">
         <div class="study-notes"></div>
         <div class="study-visual"><div class="study-aperture"></div></div>
       </div>
-      <div class="study-selector" role="group" aria-label="Choose a project study"></div>
+      <div class="study-selector" role="group" data-label="chooseStudy"></div>
     </div>`;
   const stage = root.querySelector(".studies-stage");
   const count = stage.querySelector(".studies-head b");
@@ -63,18 +64,16 @@ export function mountStudies() {
   let pinned = false, header = 0, unit = 0, current = -1, frame = 0, near = false;
   let manual = 0, position = 0, manualFX = null;
 
-  const views = records.map(({project, field, copy, film}, i) => {
+  const views = records.map(({project, film}, i) => {
     const title = project.uploadTitle ?? project.title;
     const item = document.createElement("article");
     item.className = "study-note";
     item.id = "study-note-" + project.id;
-    item.innerHTML = `<p class="study-field"><span>${fmt(i+1)}</span> ${field}</p><h3></h3><p class="study-intro"></p><a class="study-open"><span>Open project</span>${redirectIcon}</a>`;
+    item.innerHTML = `<p class="study-field"><span>${fmt(i+1)}</span> <b data-i18n="${film}Field"></b></p><h3 dir="auto"></h3><p class="study-intro" data-i18n="${film}Copy"></p><a class="study-open"><span data-i18n="openProject"></span>${redirectIcon}</a>`;
     item.querySelector("h3").textContent = title;
-    item.querySelector(".study-intro").textContent = copy;
     const link = item.querySelector("a");
     link.href = "#projects/" + project.id;
     link.id = "study-open-" + project.id;
-    link.setAttribute("aria-label","Open " + title);
     notes.append(item);
     const art = document.createElement("a");
     art.className = "study-frame";
@@ -92,11 +91,10 @@ export function mountStudies() {
     label.className = "study-selector-label";
     label.textContent = fmt(i+1);
     button.append(label);
-    button.setAttribute("aria-label", "Show " + title + " study");
     button.setAttribute("aria-controls", item.id);
     button.addEventListener("click", () => choose(i));
     selector.append(button);
-    return {item, art, video, button, film, link, alpha:-1, fill:-1};
+    return {item, art, video, button, film, title, link, alpha:-1, fill:-1};
   });
   let hold = .3, end = views.length-1 + hold;
   const motion = () => !reduce.matches && !document.documentElement.classList.contains("motion-paused");
@@ -116,7 +114,8 @@ export function mountStudies() {
   }
   selector.addEventListener("keydown", event => {
     const i = views.findIndex(view=>view.button === event.target);
-    const next = {ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:views.length-1}[event.key];
+    const dx = language.dir === "rtl" ? -1 : 1;
+    const next = {ArrowLeft:i-dx,ArrowRight:i+dx,Home:0,End:views.length-1}[event.key];
     if (i<0 || next === undefined || event.altKey || event.ctrlKey || event.metaKey) return;
     event.preventDefault();
     const n = clamp(next,0,views.length-1); views[n].button.focus({preventScroll:true}); choose(n);
@@ -144,7 +143,7 @@ export function mountStudies() {
       // Anchor the marker to the last button. Resizing moves the whole selector
       // together, without animating from a stale, possibly offscreen offset.
       marker.style.transition = current < 0 ? "none" : "";
-      marker.style.transform = `translateX(${(active + 1 - views.length) * 100}%)`;
+      marker.style.transform = `translateX(${(active + 1 - views.length) * (language.dir === "rtl" ? -100 : 100)}%)`;
       current = active;
       if (pinned) manual = active;
       count.textContent = fmt(active+1);
@@ -230,6 +229,17 @@ export function mountStudies() {
   reduce.addEventListener("change",layout);
   save.addEventListener("change",queue);
   document.addEventListener("visibilitychange",queue);
-  layout(); paint();
+  function updateLabels() {
+    for (const {button, title, link} of views) {
+      link.setAttribute("aria-label", t("openTitle", {title}));
+      button.setAttribute("aria-label", t("showStudy", {title}));
+    }
+    current = -1;
+    layout();
+  }
+  translate(root);
+  window.addEventListener("studio-language", updateLabels);
+  updateLabels();
+  paint();
   return () => { layout(); if (frame) cancelAnimationFrame(frame); paint(); };
 }

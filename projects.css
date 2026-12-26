@@ -57,10 +57,11 @@
 
 .projects-picker select {
   display: block;
-  width: clamp(128px, 15vw, 197px);
+  width: clamp(158px, 15vw, 197px);
   max-width: 100%;
   min-height: 44px;
-  padding: 0 29px 0 10px;
+  padding-block: 0;
+  padding-inline: 10px 29px;
   border: 1px solid #4b4b4e;
   border-radius: 3px;
   appearance: none;
@@ -74,7 +75,7 @@
 .projects-picker svg {
   position: absolute;
   pointer-events: none;
-  right: 10px;
+  inset-inline-end: 10px;
   top: calc(50% - 8px);
   width: 16px;
   height: 16px;
@@ -351,7 +352,7 @@
   align-items: center;
   gap: 5px;
 }
-.projects-zoom-controls { margin-left: auto; }
+.projects-zoom-controls { margin-inline-start: auto; }
 .projects-zoom-controls button:disabled { opacity: .35; }
 .projects-zoom-controls .projects-zoom-label {
   width: 48px;
@@ -511,9 +512,9 @@
 }
 .projects-version svg { flex: none; width: 16px; height: 16px; }
 .projects-version .version-count {
-  border-left: 1px solid #505054;
-  padding-left: 12px;
-  margin-left: 4px;
+  border-inline-start: 1px solid #505054;
+  padding-inline-start: 12px;
+  margin-inline-start: 4px;
   color: #aaa;
   font-size: 13px;
   white-space: nowrap;
@@ -524,6 +525,10 @@
 .projects-version select {
   position: absolute;
   inset: 0;
+  appearance: none;
+  overflow: hidden;
+  border: 0;
+  padding: 0;
   width: 100%;
   height: 100%;
   opacity: 0;
@@ -662,7 +667,7 @@ html:has(.projects-player[open]) {
   grid-auto-rows: minmax(0, 1fr);
   gap: 18px;
   padding: clamp(15px, 2vw, 26px);
-  border-left: 1px solid var(--line);
+  border-inline-start: 1px solid var(--line);
   /* The stage sets the row height. Long descriptions scroll inside their panels. */
   contain: size;
 }
@@ -723,7 +728,7 @@ html:has(.projects-player[open]) {
   .projects-player-details {
     contain: none;
     grid-auto-rows: auto;
-    border-left: 0;
+    border-inline-start: 0;
     border-top: 1px solid var(--line);
   }
   .projects-player-copy {
@@ -740,7 +745,7 @@ html:has(.projects-player[open]) {
   justify-content: flex-end;
   padding-block: 0;
 }
-.projects-player-footer .projects-version { margin-right: auto; }
+.projects-player-footer .projects-version { margin-inline-end: auto; }
 .projects-player-footer a { flex: none; }
 @media (max-width: 540px), (max-height: 500px) {
   .projects-version .version-count { display: none; }
@@ -765,8 +770,8 @@ html:has(.projects-player[open]) {
     font-size: 12px;
   }
 
-  .projects-zoom-controls { margin-left: 0; }
-  .projects-pan-controls { margin-left: auto; }
+  .projects-zoom-controls { margin-inline-start: 0; }
+  .projects-pan-controls { margin-inline-start: auto; }
   .projects-pan-controls, .projects-zoom-controls { gap: 2px; }
   .projects-pan-controls button, .projects-zoom-controls button { width: 35px; height: 40px; border-radius: 3px; }
   .projects-zoom-controls .projects-zoom-label { width: 43px; }
@@ -786,12 +791,12 @@ html:has(.projects-player[open]) {
 }
 
 /* Keep the version menu and Play action beside the cover on landscape phones. */
-@media (min-width: 580px) and (max-height: 520px) {
+@media (min-width: 510px) and (max-height: 520px) {
   .projects-detail:has(.projects-version) .projects-detail-bar { padding-block: 5px; }
   .projects-detail-body:has(.projects-version) {
     display: grid;
     width: min(calc(100vw - 2 * var(--edge)), 780px);
-    grid-template-columns: minmax(0, min(46%, calc((100svh - 160px) * 4 / 3))) minmax(252px, 1fr);
+    grid-template-columns: minmax(0, min(46%, calc((100svh - 160px) * 4 / 3))) minmax(min(275px, 56%), 1fr);
     align-items: center;
     gap: 4vw;
   }
@@ -821,7 +826,7 @@ html:has(.projects-player[open]) {
   .projects-move-tools.is-open .projects-pan-controls {
     position: absolute;
     z-index: 5;
-    right: 0;
+    inset-inline-end: 0;
     bottom: calc(100% + 8px);
     display: flex;
     gap: 2px;
@@ -836,7 +841,7 @@ html:has(.projects-player[open]) {
 }
 @media (hover: none) and (pointer: coarse) and (max-width: 375px) {
   .projects-map-footer p { flex-basis: 100%; max-width: none; }
-  .projects-move-tools { margin-left: auto; }
+  .projects-move-tools { margin-inline-start: auto; }
 }
 /* Keep the controls reachable without scrolling over the draggable canvas. */
 @media (min-width: 480px) and (max-height: 480px) {
@@ -845,7 +850,7 @@ html:has(.projects-player[open]) {
   .projects-map-heading h1 { font-size: 32px; }
   .projects-map-footer { flex-wrap: nowrap; }
   .projects-map-footer p { flex: 1; font-size: 12px; }
-  .projects-zoom-controls { margin-left: 0; }
+  .projects-zoom-controls { margin-inline-start: 0; }
 }
 @media (min-width: 480px) and (max-width: 780px) and (max-height: 480px) and (hover: hover) {
   .projects-map-footer p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

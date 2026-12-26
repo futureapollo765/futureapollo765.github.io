@@ -1,3 +1,4 @@
+import { t, translate, versionCount, numberLabel } from "./language.js";
 import { projects, findProject, latestProject } from "./project-data.js";
 import { addVersionBadge, updateVersionPicker } from "./project-versions.js";
 import { mountMapSurface } from "./map-surface.js";
@@ -115,26 +116,26 @@ function mount() {
   root.innerHTML = `
     <div class="projects-map-view">
       <div class="projects-map-heading">
-        <h1 id="projects-title">Projects <span class="projects-total">${projects.length}</span></h1>
+        <h1 id="projects-title"><span data-i18n="projects"></span> <span class="projects-total"></span></h1>
         <label class="projects-picker">
-          <select aria-label="Find a project"><option value="">Find a project</option></select>
+          <select data-label="find"><option value="" data-i18n="find"></option></select>
           ${redirectIcon}
         </label>
       </div>
-      <div class="projects-map" tabindex="0" role="region" aria-label="Project map" aria-describedby="projects-map-help">
+      <div class="projects-map" tabindex="0" role="region" data-label="projectMap" aria-describedby="projects-map-help">
         <div class="projects-map-tiles"></div>
       </div>
       <div class="projects-map-footer">
-        <p id="projects-map-help"><span class="projects-help-pointer">Drag or scroll to explore. Use arrows to move, + / − to zoom, and Enter to open.</span><span class="projects-help-touch">Drag to pan. Pinch to zoom. Tap to open.</span></p>
-        <div class="projects-zoom-controls" role="group" aria-label="Map zoom">
-          <button type="button" data-zoom="out" aria-label="Zoom out">${icon("M5 12h14")}</button>
-          <button type="button" class="projects-zoom-label" aria-label="Reset zoom to 100 percent">100%</button>
-          <button type="button" data-zoom="in" aria-label="Zoom in">${icon("M5 12h14M12 5v14")}</button>
+        <p id="projects-map-help"><span class="projects-help-pointer" data-i18n="mapHelp"></span><span class="projects-help-touch" data-i18n="touchHelp"></span></p>
+        <div class="projects-zoom-controls" role="group" data-label="zoom">
+          <button type="button" data-zoom="out" data-label="zoomOut">${icon("M5 12h14")}</button>
+          <button type="button" class="projects-zoom-label" data-label="zoomReset">100%</button>
+          <button type="button" data-zoom="in" data-label="zoomIn">${icon("M5 12h14M12 5v14")}</button>
         </div>
         <div class="projects-move-tools">
-          <button type="button" class="projects-move-toggle" aria-label="Move map controls" aria-expanded="false" aria-controls="map-pan-buttons">${icon("M12 3v18m-4-14 4-4 4 4m-8 10 4 4 4-4M3 12h18m-14-4-4 4 4 4m10-8 4 4-4 4")}</button>
-          <div id="map-pan-buttons" class="projects-pan-controls" role="group" aria-label="Move around the project map">
-          ${directions.map(([name, , , path]) => `<button type="button" data-pan="${name}" aria-label="Pan ${name}">${icon(path)}</button>`).join("")}
+          <button type="button" class="projects-move-toggle" data-label="moveTools" aria-expanded="false" aria-controls="map-pan-buttons">${icon("M12 3v18m-4-14 4-4 4 4m-8 10 4 4 4-4M3 12h18m-14-4-4 4 4 4m10-8 4 4-4 4")}</button>
+          <div id="map-pan-buttons" class="projects-pan-controls" role="group" data-label="moveMap">
+          ${directions.map(([name, , , path]) => `<button type="button" data-pan="${name}" data-label="pan_${name}">${icon(path)}</button>`).join("")}
           </div>
         </div>
         <span class="projects-map-status" role="status"></span>
@@ -142,13 +143,13 @@ function mount() {
     </div>
     <div class="projects-detail" hidden>
       <div class="projects-detail-bar">
-        <a class="projects-back" href="#projects">${redirectIcon}Back to map</a>
-        <a class="projects-source" target="_blank" rel="noopener noreferrer">Open on Scratch ${redirectIcon}</a>
+        <a class="projects-back" href="#projects">${redirectIcon}<span data-i18n="backMap"></span></a>
+        <a class="projects-source" target="_blank" rel="noopener noreferrer"><span data-i18n="openScratch"></span>${redirectIcon}</a>
       </div>
       <div class="projects-detail-body">
         <div class="projects-detail-caption">
-          <h1 class="projects-detail-title" tabindex="-1"></h1>
-          <a class="projects-play"><svg viewBox="0 0 12 12" aria-hidden="true" fill="currentColor"><path d="M2.5 1.25 10 6l-7.5 4.75z"/></svg>Play project</a>
+          <h1 dir="auto" class="projects-detail-title" tabindex="-1"></h1>
+          <a class="projects-play"><svg viewBox="0 0 12 12" aria-hidden="true" fill="currentColor"><path d="M2.5 1.25 10 6l-7.5 4.75z"/></svg><span data-i18n="play"></span></a>
         </div>
       </div>
     </div>`;
@@ -170,20 +171,37 @@ function mount() {
   document.addEventListener("pointercancel", () => { detailPress = null; });
   document.addEventListener("click", clickOutsidePhoto);
 
-  for (const project of projects) {
-    const versions = project.group ? ` · ${project.group.versions.length} versions` : "";
-    picker.add(new Option(project.title + versions, String(project.id)));
+  function updateMapLabels() {
+    root.querySelector(".projects-total").textContent = numberLabel(projects.length);
+    const selected = picker.value;
+    picker.replaceChildren(picker.firstElementChild);
+    for (const project of projects) {
+      const versions = project.group ? " · " + versionCount(project.group.versions.length) : "";
+      picker.add(new Option(project.title + versions, String(project.id)));
+    }
+    picker.value = selected;
+    for (const tile of tiles.values()) {
+      labelTile(tile, findProject(tile.hash.slice("#projects/".length)));
+    }
+    if (focusedProject) updateVersionPicker(detailTitle.parentElement, focusedProject, switchVersion);
+    mapStatus.textContent = "";
+    queueRender();
   }
   if (projects.length < 2) {
     viewport.dataset.static = "true";
     root.querySelector(".projects-move-tools").hidden = true;
     root.querySelector(".projects-zoom-controls").hidden = true;
-    root.querySelector("#projects-map-help").textContent = projects.length ? "Select the project to open it." : "";
+    const help = root.querySelector("#projects-map-help");
+    help.replaceChildren();
+    if (projects.length) help.dataset.i18n = "onlyProject";
     if (!projects.length) {
       picker.disabled = true;
-      tileLayer.innerHTML = `<div class="projects-empty"><p>No shared projects are available.</p><a href="https://scratch.mit.edu/users/FutureApollo765/">View Scratch profile ${redirectIcon}</a></div>`;
+      tileLayer.innerHTML = `<div class="projects-empty"><p data-i18n="noProjects"></p><a href="https://scratch.mit.edu/users/FutureApollo765/"><span data-i18n="profile"></span>${redirectIcon}</a></div>`;
     }
   }
+  translate(root);
+  updateMapLabels();
+  window.addEventListener("studio-language", updateMapLabels);
   if (projects.length > 1) surface = mountMapSurface(viewport);
   picker.addEventListener("change", () => {
     const index = projects.findIndex((p) => String(p.id) === picker.value);
@@ -315,6 +333,11 @@ function queueRender() {
   if (!renderFrame) renderFrame = requestAnimationFrame(renderMap);
 }
 
+function labelTile(tile, project) {
+  tile.querySelector(".projects-tile-open span").textContent = t("openProject");
+  if (project.group) tile.setAttribute("aria-label", project.title + " · " + versionCount(project.group.versions.length));
+}
+
 function createTile(project, key, depth) {
   const tile = document.createElement("a");
   tile.className = "projects-tile";
@@ -336,18 +359,19 @@ function createTile(project, key, depth) {
   const open = document.createElement("span");
   open.className = "projects-tile-open";
   open.setAttribute("aria-hidden", "true");
-  open.innerHTML = `Open project ${redirectIcon}`;
+  open.innerHTML = `<span></span>${redirectIcon}`;
   const label = document.createElement("span");
   label.className = "projects-tile-name";
+  label.dir = "auto";
   label.textContent = project.title;
   frame.append(image, open);
   const caption = document.createElement("span");
   caption.className = "projects-tile-caption";
   caption.append(label);
   addVersionBadge(caption, project);
-  if (project.group) tile.setAttribute("aria-label", `${project.title}, ${project.group.versions.length} versions`);
   body.append(frame, caption);
   tile.append(body);
+  labelTile(tile, project);
   return tile;
 }
 
@@ -416,7 +440,7 @@ function renderMap() {
   }
   clearTimeout(statusTimer);
   statusTimer = setTimeout(() => {
-    if (centeredProject && document.activeElement === viewport) mapStatus.textContent = "Nearest project: " + centeredProject.title;
+    if (centeredProject && document.activeElement === viewport) mapStatus.textContent = t("nearest", centeredProject);
   }, 220);
 }
 
@@ -859,8 +883,8 @@ async function loadPlayerDetails(project, panel, signal) {
   if (Array.isArray(fields)) {
     renderPlayerText(
       panel,
-      fields.includes("instructions") ? "Loading…" : "",
-      fields.includes("notesAndCredits") ? "Loading…" : ""
+      fields.includes("instructions") ? t("loading") : "",
+      fields.includes("notesAndCredits") ? t("loading") : ""
     );
   }
   try {
@@ -875,8 +899,9 @@ async function loadPlayerDetails(project, panel, signal) {
     if (!signal.aborted) renderPlayerText(panel, data.instructions.trim(), data.notesAndCredits.trim());
   } catch {
     if (signal.aborted) return;
-    panel.querySelector("[data-instructions]").textContent = "Instructions could not be loaded.";
-    panel.querySelector("[data-notes]").textContent = "Visit the project on Scratch to read its notes and credits.";
+    renderPlayerText(panel,
+      fields && !fields.includes("instructions") ? "" : t("noInstructions"),
+      fields && !fields.includes("notesAndCredits") ? "" : t("notesOnScratch"));
   } finally {
     if (!signal.aborted) panel.removeAttribute("aria-busy");
   }
@@ -894,30 +919,31 @@ function showPlayer(project) {
   dialog.setAttribute("aria-labelledby", "projects-player-title");
   dialog.innerHTML = `
     <div class="projects-player-bar">
-      <strong id="projects-player-title"></strong>
-      <button type="button" class="projects-player-close" aria-label="Close player" autofocus>
+      <strong dir="auto" id="projects-player-title"></strong>
+      <button type="button" class="projects-player-close" data-label="closePlayer" autofocus>
         <svg viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m4 4 10 10M14 4 4 14"/></svg>
       </button>
     </div>
     <div class="projects-player-body">
-      <div class="projects-player-stage"><span class="projects-player-loading" role="status">Loading player…</span></div>
+      <div class="projects-player-stage"><span class="projects-player-loading" role="status" data-i18n="loadingPlayer"></span></div>
       <div class="projects-player-details" aria-busy="true">
         <div class="projects-player-section">
-          <h2 id="player-instructions">Instructions</h2>
-          <div class="projects-player-copy" data-instructions role="region" aria-labelledby="player-instructions" tabindex="0">Loading…</div>
+          <h2 id="player-instructions" data-i18n="instructions"></h2>
+          <div class="projects-player-copy" dir="auto" data-instructions role="region" aria-labelledby="player-instructions" tabindex="0"></div>
         </div>
         <div class="projects-player-section">
-          <h2 id="player-notes">Notes and Credits</h2>
-          <div class="projects-player-copy" data-notes role="region" aria-labelledby="player-notes" tabindex="0">Loading…</div>
+          <h2 id="player-notes" data-i18n="notes"></h2>
+          <div class="projects-player-copy" dir="auto" data-notes role="region" aria-labelledby="player-notes" tabindex="0"></div>
         </div>
       </div>
     </div>
-    <div class="projects-player-footer"><a target="_blank" rel="noopener noreferrer">Open on Scratch ${redirectIcon}</a></div>`;
+    <div class="projects-player-footer"><a target="_blank" rel="noopener noreferrer"><span data-i18n="openScratch"></span>${redirectIcon}</a></div>`;
   dialog.querySelector("button").addEventListener("click", closePlayerRoute);
   dialog.addEventListener("cancel", (event) => {
     event.preventDefault();
     closePlayerRoute();
   });
+  translate(dialog);
   root.append(dialog);
   renderPlayerVersion(project);
   dialog.showModal();
@@ -937,7 +963,7 @@ function renderPlayerVersion(project) {
   const frame = document.createElement("iframe");
   playerFrame = frame;
   frame.className = "projects-player-frame";
-  frame.title = `${project.uploadTitle ?? project.title} — TurboWarp player`;
+  frame.title = `${project.uploadTitle ?? project.title} — ${t("player")}`;
   frame.dataset.project = project.id;
   frame.allow = "fullscreen; gamepad";
   frame.allowFullscreen = true;

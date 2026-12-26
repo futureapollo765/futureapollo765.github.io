@@ -1,0 +1,138 @@
+/* A native picker keeps keyboard search and the system sheet on touch screens. */
+.language-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  font: 500 12px/1 var(--mono);
+  letter-spacing: .04em;
+  color: var(--muted);
+}
+.language-picker .icon { width: 19px; height: 19px; }
+.language-picker select {
+  position: absolute;
+  inset: 0;
+  appearance: none;
+  overflow: hidden;
+  border: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  opacity: 0;
+  font-size: 16px;
+}
+.language-picker:is(:hover, :focus-within) { color: var(--ink); }
+.language-picker:has(select:focus-visible) { outline: 2px solid var(--ink); outline-offset: 1px; }
+.main-nav a, .header-actions, .sf-controls { flex-shrink: 0; white-space: nowrap; }
+.study-field b { font-weight: inherit; }
+.index-kicker { flex-wrap: wrap; }
+.tl-years { flex: none; }
+.tl-archive select { width: 218px; }
+.intro-copy, .study-intro { text-wrap: pretty; }
+html:lang(zh) .intro-copy { text-wrap: balance; }
+html:lang(ar) body { font-family: "Instrument Sans", -apple-system, "Geeza Pro", "Noto Sans Arabic", sans-serif; }
+html:lang(ar) :is(.intro-copy, .site-copy p, .study-intro) { line-height: 1.65; }
+html:lang(ar) :is(.tl-link time, .tl-years button, .tl-kind) { font-family: inherit; font-size: 14px; }
+.projects-player-section { min-width: 0; }
+.projects-tile-open span { overflow-wrap: anywhere; }
+@media (min-width: 681px) and (max-width: 980px) {
+  .header-inner { grid-template-columns: auto 1fr auto; gap: 12px; }
+  .main-nav { justify-content: center; gap: 14px; }
+  .header-actions { gap: 10px; }
+}
+@media (max-width: 760px) {
+  .header-actions { gap: 4px; }
+  .language-picker { gap: 4px; }
+}
+@media (max-width: 515px) {
+  .header-inner { grid-template-columns: auto 1fr auto; gap: 6px; }
+  .main-nav { justify-content: center; }
+  .sf-scrub-hint { display: none; }
+  .tl-header h2 { font-size: clamp(34px, 9vw, 45px); }
+  #featured-title { font-size: clamp(32px, 9vw, 45px); }
+  .projects-detail-bar a, .projects-player-footer a { font-size: 12px; gap: 5px; }
+  .projects-detail-bar { gap: 10px; }
+  .projects-detail-caption:has(.projects-version) { gap: 8px; }
+  .projects-play { padding-inline: 11px; }
+}
+@media (max-width: 370px), (min-width: 681px) and (max-width: 740px) {
+  .language-picker span { display: none; }
+}
+@media (max-width: 680px) {
+  .site-copy h3 { overflow-wrap: anywhere; }
+  .projects-map-heading h1 { font-size: clamp(27px, 8.2vw, 36px); }
+  .projects-map-heading { gap: 8px; }
+  .projects-picker select { width: 144px; font-size: 12px; }
+}
+@media (max-width: 374px) {
+  .projects-picker select { width: 139px; padding-inline: 8px 23px; }
+  .projects-picker svg { inset-inline-end: 6px; }
+  .projects-version { gap: 3px; font-size: 12px; }
+  .projects-map-heading { flex-wrap: wrap; }
+  .projects-play { font-size: 12px; }
+}
+@media (max-width: 920px) {
+  .orbit-caption { letter-spacing: 0; }
+  .index-legend { line-height: 1.25; }
+}
+@media (max-width: 540px) {
+  #studios-title { font-size: clamp(29px, 9vw, 46px); }
+  .scene-meter { flex: none; width: 44px; }
+  .index-legend > span:first-child { display: none; }
+}
+@media (max-width: 660px), (min-width: 681px) and (max-width: 940px) {
+  .index-plate-label { letter-spacing: .025em; }
+}
+@media (max-width: 500px), (min-width: 681px) and (max-width: 900px) {
+  html:not(:lang(en)) .orbit-name { display: none; }
+  html:not(:lang(en)) .orbit-caption { grid-template-columns: 1fr auto; }
+}
+
+/* Keep motion in physical coordinates on pannable surfaces. Text direction,
+   keyboard stepping and date order elsewhere follow the reading direction. */
+.sf-lane, .projects-map, .projects-pan-controls, .projects-zoom-controls,
+.sites-position, .studies-head > span, .angle { direction: ltr; }
+[dir="rtl"] :is(.sf-caption, .sf-open, .projects-tile-caption, .projects-tile-open, .projects-empty) { direction: rtl; }
+[dir="rtl"] #home-title { margin-left: 0; }
+[dir="rtl"] :is(.word-line, .index-lettering-frame) { margin-left: auto; }
+[dir="rtl"] .deck-choices::before {
+  inset: 0 0 0 auto;
+  transform: translateX(calc(var(--active-slot, 0) * -100%));
+}
+[dir="rtl"] .deck-choices button { border-left: 1px solid #3a3a3d; border-right: 0; text-align: right; }
+[dir="rtl"] :is(.scene-meter i, .studios-progress, .site-copy::before, .studios-list a::after) { transform-origin: right; }
+[dir="rtl"] :is(.tl-controls, .sites-controls) button svg { transform: scaleX(-1); }
+[dir="rtl"] .study-selector::before { margin-left: auto; margin-right: 0; }
+[dir="rtl"] .study-selector-marker { left: 0; right: auto; }
+[dir="rtl"] .study-selector button { border-left: none; border-right: 1px solid #b3b3ab; }
+[dir="rtl"] :is(.index-title, .study-note h3, .tl-title, .sf-title, .projects-detail-title, .studios-list [dir="auto"]) { text-align: right; }
+[dir="rtl"] .studios-jumps::before { left: auto; right: -1px; }
+@media (max-width: 760px) {
+  [dir="rtl"] .studios-jumps::before { right: 0; }
+  [dir="rtl"] .studios-jumps:has(button:last-child[aria-current])::before { transform: translateX(-100%); }
+}
+html:is(:lang(ar), :lang(zh)) :is([data-i18n], .orbit-caption, .study-field, .index-kicker, .studios-jumps button, .studios-groups h3, .tl-kind, .tl-link time, .sf-author, .site-copy p) {
+  letter-spacing: normal;
+}
+html:is(:lang(ar), :lang(zh)) :is(#studios-title, #featured-title, .tl-header h2, .studies-head h2, .projects-map-heading h1) {
+  line-height: 1.16;
+  letter-spacing: normal;
+}
+html:lang(ar) :is(.eyebrow, .orbit-caption, .index-plate-label, .index-kicker, .index-legend, .scroll-cue, .study-field, .tl-kicker, .tl-kind, .sf-collection, .deck-map, .studio-intro-status) {
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.35;
+}
+html:lang(ar) #studios-title { font-size: clamp(38px, 6vw, 108px); }
+html:lang(es) #studios-title { font-size: clamp(43px, 6.4vw, 116px); }
+html:lang(ru) :is(.tl-header h2, #featured-title, #studios-title, .studies-head h2, .projects-map-heading h1) {
+  letter-spacing: -.045em;
+  line-height: 1.06;
+}
+@media (max-width: 760px) {
+  html:is(:lang(ar), :lang(es)) #studios-title { font-size: clamp(28px, 8vw, 57px); }
+}

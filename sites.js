@@ -1,3 +1,4 @@
+import { language, translate } from "./language.js";
 import { redirectIcon } from "./icons.js";
 
 export function mountSites(section) {
@@ -58,7 +59,7 @@ export function mountSites(section) {
     if (!moving) return;
 
     incoming.before(backdrop);
-    reverse = (direction < 0) !== (getComputedStyle(section).direction === "rtl");
+    reverse = (direction < 0) !== (language.dir === "rtl");
     const start = reverse ? "inset(0 0 0 100%)" : "inset(0 100% 0 0)";
     const animation = incoming.animate([{ clipPath: start }, { clipPath: "inset(0)" }], {
       duration: 580, easing: getComputedStyle(section).getPropertyValue("--ease").trim(), fill: "both",
@@ -83,13 +84,14 @@ export function mountSites(section) {
     caption.className = "site-caption";
     caption.setAttribute("aria-hidden", "true");
     const address = document.createElement("span");
+    address.dir = "ltr";
     address.textContent = link.host + link.pathname;
     // Keep a normal destination in the markup and use the existing Home
     // transition when the interactive portfolio is available.
     const home = link.relList.contains("home");
     if (home) link.href = "#home";
     const action = document.createElement("span");
-    action.innerHTML = (home ? "Back to top" : "Visit site") + redirectIcon;
+    action.innerHTML = `<span data-i18n="${home ? "backTop" : "visit"}"></span>` + redirectIcon;
     caption.append(address, action);
     link.querySelector(".site-preview").append(caption);
 
@@ -100,7 +102,8 @@ export function mountSites(section) {
     link.addEventListener("focus", () => preview(i));
     link.addEventListener("keydown", event => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];
+      const dx = language.dir === "rtl" ? -1 : 1;
+      const step = { ArrowLeft: -dx, ArrowUp: -1, ArrowRight: dx, ArrowDown: 1 }[event.key];
       if (!step || !controls.offsetWidth) return;
       event.preventDefault();
       preview(i + step, step);
@@ -117,6 +120,7 @@ export function mountSites(section) {
   }
   links[current].classList.add("is-current");
   updatePosition();
+  translate(section);
   controls.hidden = false;
   section.classList.add("sites-ready");
 }

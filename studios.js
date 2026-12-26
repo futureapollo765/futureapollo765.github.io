@@ -1,3 +1,4 @@
+import { t } from "./language.js";
 import catalog from "./scratch-studios.js";
 import { redirectIcon } from "./icons.js";
 import { scrollHomeTo } from "./scroll-motion.js";
@@ -35,6 +36,7 @@ function studioLink(studio) {
   art.setAttribute("aria-hidden", "true");
   art.append(studioCover(studio));
   const title = document.createElement("span");
+  title.dir = "auto";
   title.textContent = studio.title;
   link.append(art, title);
   link.insertAdjacentHTML("beforeend", redirectIcon);
@@ -63,7 +65,8 @@ export function mountStudios(section) {
     } else {
       const message = document.createElement("p");
       message.className = "studios-empty";
-      message.textContent = "No studios in this list yet.";
+      message.dataset.i18n = "noStudios";
+      message.textContent = t("noStudios");
       group.append(message);
     }
     button.addEventListener("click", event => {
@@ -107,6 +110,7 @@ export function mountStudios(section) {
   }
   window.addEventListener("scroll", update, { passive: true });
   window.addEventListener("resize", update);
+  window.addEventListener("studio-language", update);
   new ResizeObserver(update).observe(section);
   update();
 }

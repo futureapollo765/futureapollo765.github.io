@@ -56,6 +56,7 @@
   <link rel="stylesheet" href="./sites.css">
   <link rel="stylesheet" href="./projects.css">
   <link rel="stylesheet" href="./map-surface.css">
+  <link rel="stylesheet" href="./language.css">
   <link rel="stylesheet" href="./loader.css" onerror="window.studioBoot.cancel()">
   <link rel="stylesheet" href="./transition.css" onerror="window.studioBoot.cancel()">
   <script type="module" src="./loader.js" onerror="window.studioBoot.cancel()"></script>
@@ -64,18 +65,23 @@
 </head>
 <body>
   <div id="studio-intro" hidden></div>
-  <a class="skip-link" href="#main-content">Skip to content</a>
+  <a class="skip-link" data-i18n="skipContent" href="#main-content">Skip to content</a>
   <header class="site-header">
     <div class="header-inner">
       <a class="brand" href="#home" aria-label="FutureApollo765 home">
         <img src="./assets/studio.svg" alt="" width="26" height="26">
-        <span>FutureApollo<span class="brand-number">765</span></span>
+        <span dir="ltr">FutureApollo<span class="brand-number">765</span></span>
       </a>
-      <nav class="main-nav" aria-label="Main navigation">
-        <a href="#home" data-nav="home" aria-current="page">Home</a>
-        <a href="#projects" data-nav="projects">Projects</a>
+      <nav class="main-nav" data-label="navigation" aria-label="Main navigation">
+        <a href="#home" data-nav="home" data-i18n="home" aria-current="page">Home</a>
+        <a href="#projects" data-nav="projects" data-i18n="projects">Projects</a>
       </nav>
       <div class="header-actions">
+        <label class="language-picker" hidden>
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.25" ry="9.5"/><path d="M2.5 12h19"/></svg>
+          <span aria-hidden="true" dir="ltr">EN</span>
+          <select data-label="language" aria-label="Language"></select>
+        </label>
         <button class="motion-toggle" type="button" aria-label="Pause motion" title="Pause motion">
           <svg class="icon pause-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6v12m6-12v12" stroke-width="2.3"/></svg>
           <svg class="icon resume-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m8 5 10 7-10 7z"/></svg>
@@ -91,68 +97,68 @@
         <div class="home-stage">
           <div class="hero">
         <div class="hero-copy">
-          <p class="eyebrow"><span class="signal" aria-hidden="true"></span>Personal showcase</p>
-          <h1 id="home-title" aria-label="FutureApollo765"><span class="word-line"><span>Future</span></span><span class="word-line"><span>Apollo<span class="hero-number">765</span></span></span></h1>
-          <p class="intro-copy">I explore interface design and creative coding in Scratch and on the web.</p>
-          <a class="explore" href="#projects">Explore projects <svg class="icon redirect-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
+          <p class="eyebrow" data-i18n="showcase"><span class="signal" aria-hidden="true"></span>Personal showcase</p>
+          <h1 id="home-title" dir="ltr" aria-label="FutureApollo765"><span class="word-line"><span>Future</span></span><span class="word-line"><span>Apollo<span class="hero-number">765</span></span></span></h1>
+          <p class="intro-copy" data-i18n="intro">I explore interface design and creative coding in Scratch and on the web.</p>
+          <a class="explore" data-i18n="explore" href="#projects">Explore projects <svg class="icon redirect-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
         </div>
-        <figure class="instrument" aria-label="Interactive orbital assembly">
+        <figure class="instrument" data-label="orbitalInteractive" aria-label="Interactive orbital assembly">
           <div class="instrument-field" aria-hidden="true">
             <i class="cross nw"></i><i class="cross ne"></i><i class="cross sw"></i><i class="cross se"></i>
             <i class="sight"></i>
           </div>
-          <div class="orbit-object" tabindex="0" role="group" aria-label="Orbital assembly, drag or use left and right arrow keys to rotate" data-orbit>
+          <div class="orbit-object" tabindex="0" role="group" data-label="orbitalHelp" aria-label="Orbital assembly, drag or use left and right arrow keys to rotate" data-orbit>
             <img class="orbit-still" src="./assets/orbit/poster.webp" alt="" width="1080" height="1080" fetchpriority="high" draggable="false">
           </div>
           <figcaption class="orbit-caption">
-            <span class="orbit-name">Orbital assembly</span>
-            <span class="orbit-instruction"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-14-4-4 4 4 4m10-8 4 4-4 4"/></svg><span class="drag-hint">Drag to rotate</span><span class="key-hint">Use ← → to rotate</span></span>
+            <span class="orbit-name" data-i18n="orbital">Orbital assembly</span>
+            <span class="orbit-instruction"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-14-4-4 4 4 4m10-8 4 4-4 4"/></svg><span class="drag-hint" data-i18n="rotate">Drag to rotate</span><span class="key-hint" data-i18n="rotateKeys">Use ← → to rotate</span></span>
             <span class="angle" data-angle>000°</span>
           </figcaption>
         </figure>
-        <section class="index-panel" aria-label="Project preview" inert>
+        <section class="index-panel" data-label="projectPreview" aria-label="Project preview" inert>
           <div class="index-copy">
-            <p class="index-kicker"><i aria-hidden="true"></i> Project index <span data-index-count></span></p>
-            <h2 class="index-title" data-index-title></h2>
-            <a class="index-open" data-index-link>Open project <svg class="redirect-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
+            <p class="index-kicker" data-i18n="index"><i aria-hidden="true"></i> Project index <span data-index-count></span></p>
+            <h2 class="index-title" dir="auto" data-index-title></h2>
+            <a class="index-open" data-index-link data-i18n="openProject">Open project <svg class="redirect-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
           </div>
           <a class="index-plate" data-index-cover tabindex="-1" aria-hidden="true">
             <div class="index-image-window"></div>
-            <span class="index-plate-label" aria-hidden="true"><span>Scratch</span><i></i><span class="index-swipe-hint"><span class="pointer-word">Drag</span><span class="touch-word">Swipe</span> to browse ↔</span><span data-plate-number></span></span>
+            <span class="index-plate-label" aria-hidden="true"><span>Scratch</span><i></i><span class="index-swipe-hint"><span class="pointer-word" data-i18n="drag">Drag to browse</span><span class="touch-word" data-i18n="swipe">Swipe to browse</span> ↔</span><span data-plate-number></span></span>
           </a>
         </section>
           </div>
           <div class="scene-controls">
-            <button type="button" class="scroll-cue">
+            <button type="button" class="scroll-cue" data-i18n="studies">
               <span class="scroll-wheel" aria-hidden="true"></span>Project studies
             </button>
-            <span class="index-legend" aria-hidden="true"><span>Project index</span><span class="scene-meter"><i></i></span></span>
+            <span class="index-legend" aria-hidden="true"><span data-i18n="index">Project index</span><span class="scene-meter"><i></i></span></span>
           </div>
           <div class="project-deck" hidden>
-            <div class="deck-choices" role="group" aria-label="Home project index" aria-description="Use the arrow keys to preview a project. Enter opens it."></div>
-            <a class="deck-map" href="#projects" aria-label="Explore the full project map"><span>Map</span><svg class="redirect-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
+            <div class="deck-choices" role="group" data-label="indexLabel" aria-label="Home project index" data-description="indexHelp" aria-description="Use the arrow keys to preview a project. Enter opens it."></div>
+            <a class="deck-map" href="#projects" data-label="fullMap" aria-label="Explore the full project map"><span data-i18n="map">Map</span><svg class="redirect-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
           </div>
         </div>
       </div>
       <section id="project-studies" aria-labelledby="studies-title" tabindex="-1"></section>
-      <section id="project-timeline" aria-label="Project timeline"></section>
+      <section id="project-timeline" data-label="timeline" aria-label="Project timeline"></section>
       <section class="featured" id="selected-work" aria-labelledby="featured-title" tabindex="-1">
         <div data-selected-work></div>
       </section>
       <section id="studios" aria-labelledby="studios-title" tabindex="-1">
         <header class="studios-heading">
-          <h2 id="studios-title">Scratch <span>studios</span></h2>
-          <nav class="studios-jumps" aria-label="Jump to studio group">
-            <button type="button" aria-controls="studios-following" aria-current="location">Following <span></span></button>
-            <button type="button" aria-controls="studios-curating">Curating <span></span></button>
+          <h2 id="studios-title" data-i18n="studiosFirst">Scratch <span data-i18n="studiosSecond">studios</span></h2>
+          <nav class="studios-jumps" data-label="studioGroups" aria-label="Jump to studio group">
+            <button type="button" aria-controls="studios-following" data-i18n="following" aria-current="location">Following <span></span></button>
+            <button type="button" aria-controls="studios-curating" data-i18n="curating">Curating <span></span></button>
           </nav>
         </header>
         <div class="studios-groups">
           <section id="studios-following" aria-labelledby="following-title" tabindex="-1">
-            <h3 id="following-title">Following</h3>
+            <h3 id="following-title" data-i18n="following">Following</h3>
           </section>
           <section id="studios-curating" aria-labelledby="curating-title" tabindex="-1">
-            <h3 id="curating-title">Curating</h3>
+            <h3 id="curating-title" data-i18n="curating">Curating</h3>
           </section>
         </div>
       </section>
@@ -161,10 +167,10 @@
           <h2 id="sites-title">GitHub Pages</h2>
           <div class="sites-controls" hidden>
             <span class="sites-position" role="status" aria-atomic="true"></span>
-            <button type="button" aria-label="Previous site preview" data-step="-1">
+            <button type="button" data-label="previousSite" aria-label="Previous site preview" data-step="-1">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
             </button>
-            <button type="button" aria-label="Next site preview" data-step="1">
+            <button type="button" data-label="nextSite" aria-label="Next site preview" data-step="1">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
             </button>
           </div>
@@ -174,37 +180,37 @@
             <a class="site-link" href="https://futureapollo765.github.io/phasmophobia-field-guide/en/" target="_blank" rel="noopener">
               <div class="site-copy">
                 <h3>Phasmophobia Field Guide</h3>
-                <p>Identify ghosts by matching evidence and comparing footstep speeds.</p>
+                <p data-i18n="guideCopy">Identify ghosts by matching evidence and comparing footstep speeds.</p>
               </div>
               <div class="site-preview">
-                <img src="./assets/sites/phasmophobia.webp" width="1440" height="900" alt="Field Guide search and investigation tools beneath a moonlit house" loading="lazy" decoding="async">
+                <img data-alt="guideAlt" src="./assets/sites/phasmophobia.webp" width="1440" height="900" alt="Field Guide search and investigation tools beneath a moonlit house" loading="lazy" decoding="async">
               </div>
             </a>
             <a class="site-link" href="https://futureapollo765.github.io/AirlinerStats/" target="_blank" rel="noopener">
               <div class="site-copy">
                 <h3>AirlinerStats</h3>
-                <p>Log flights, trace routes on a 3D globe, and export a travel report.</p>
+                <p data-i18n="airlinerCopy">Log flights, trace routes on a 3D globe, and export a travel report.</p>
               </div>
               <div class="site-preview">
-                <img src="./assets/sites/airliner-stats.webp" width="1440" height="900" alt="AirlinerStats globe with a flight overview panel" loading="lazy" decoding="async">
+                <img data-alt="airlinerAlt" src="./assets/sites/airliner-stats.webp" width="1440" height="900" alt="AirlinerStats globe with a flight overview panel" loading="lazy" decoding="async">
               </div>
             </a>
             <a class="site-link" href="https://futureapollo765.github.io/ftc-autonomous-planner/" target="_blank" rel="noopener">
               <div class="site-copy">
                 <h3>FTC Autonomous Planner</h3>
-                <p>Plan a robot’s route on the FTC field and export it as Java code.</p>
+                <p data-i18n="plannerCopy">Plan a robot’s route on the FTC field and export it as Java code.</p>
               </div>
               <div class="site-preview">
-                <img src="./assets/sites/ftc-planner.webp" width="1440" height="900" alt="A curved autonomous route in the FTC field editor" loading="lazy" decoding="async">
+                <img data-alt="plannerAlt" src="./assets/sites/ftc-planner.webp" width="1440" height="900" alt="A curved autonomous route in the FTC field editor" loading="lazy" decoding="async">
               </div>
             </a>
             <a class="site-link" href="https://futureapollo765.github.io/" rel="home">
               <div class="site-copy">
                 <h3>FutureApollo765</h3>
-                <p>Browse my Scratch projects by release date or explore the interactive map.</p>
+                <p data-i18n="portfolioCopy">Browse my Scratch projects by release date or explore the interactive map.</p>
               </div>
               <div class="site-preview">
-                <img src="./assets/sites/portfolio.webp" width="1440" height="900" alt="Portfolio home with its silver orbital assembly" loading="lazy" decoding="async">
+                <img data-alt="portfolioAlt" src="./assets/sites/portfolio.webp" width="1440" height="900" alt="Portfolio home with its silver orbital assembly" loading="lazy" decoding="async">
               </div>
             </a>
           </div>

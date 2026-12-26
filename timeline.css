@@ -155,7 +155,7 @@
 .tl-art {
   grid-column: 1 / -1;
   display: block;
-  aspect-ratio: 1.65;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
   background: #171717;
   border-radius: 3px;
@@ -219,7 +219,7 @@
   .tl-pinned .tl-stage { gap: clamp(14px, 2.3svh, 44px); padding-block: clamp(16px, 2.5svh, 46px); }
   .tl-pinned .tl-header h2 { font-size: clamp(43px, min(5.8vw, 9svh), 105px); }
   .tl-pinned .tl-year-mark { font-size: clamp(39px, min(4vw, 7svh), 76px); }
-  .tl-pinned .tl-milestone { width: clamp(260px, min(29vw, 51svh), 510px); }
+  .tl-pinned .tl-milestone { width: clamp(260px, min(27vw, 44svh), 510px); }
   .tl-pinned .tl-title { font-size: clamp(22px, min(2.1vw, 3.8svh), 39px); }
 }
 @media (max-width: 780px) {

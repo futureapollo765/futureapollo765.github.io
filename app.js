@@ -1,3 +1,4 @@
+import { mountLanguagePicker, t } from "./language.js";
 import { enterHome, rememberHome, restoreHome } from "./home-motion.js";
 import { mountSelectedWork } from "./selected.js";
 import { mountStudios } from "./studios.js";
@@ -25,7 +26,7 @@ mountSelectedWork();
 mountStudios(studios);
 mountSites(sites);
 const restoreStudy = mountStudies();
-mountTimeline();
+const restoreTimeline = mountTimeline();
 const interruptScroll = mountScrollMotion();
 
 // A change in zoom or orientation can add thousands of pixels to the
@@ -62,7 +63,7 @@ function rememberPosition() {
 }
 
 window.addEventListener("scroll", rememberPosition, { passive: true });
-window.addEventListener("resize", () => {
+function restorePosition() {
   viewportWidth = innerWidth;
   viewportHeight = innerHeight;
   if (!home.hidden && readingSpot) {
@@ -74,6 +75,18 @@ window.addEventListener("resize", () => {
     // when a short window temporarily has no pinned scroll distance.
     restoredY = scrollY;
   }
+}
+window.addEventListener("resize", restorePosition);
+
+function updateTitle() {
+  document.title = "FutureApollo765 — " + t(currentView || "home");
+}
+mountLanguagePicker(() => {
+  interruptScroll();
+  rememberPosition();
+}, () => {
+  updateTitle();
+  restorePosition();
 });
 
 function renderRoute() {
@@ -94,7 +107,7 @@ function renderRoute() {
     else link.removeAttribute("aria-current");
   });
 
-  document.title = "FutureApollo765 — " + (view === "projects" ? "Projects" : "Home");
+  updateTitle();
   if (changed && view === "projects") window.scrollTo(0, 0);
   if (fromOtherView) content.focus({ preventScroll: true });
   if (view === "projects") showProjectView(id, action === "play");
@@ -104,6 +117,7 @@ function renderRoute() {
       const state = history.state?.studioHome;
       restoreHome(state);
       restoreStudy?.();
+      restoreTimeline?.();
       if (state?.restoreFocus) {
         const link = document.getElementById(state.sourceId);
         link?.focus({ preventScroll:true });

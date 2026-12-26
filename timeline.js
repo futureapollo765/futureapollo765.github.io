@@ -1,12 +1,10 @@
+import { t, translate, numberLabel, dateLabel } from "./language.js";
 import { favorites, projects } from "./project-data.js";
 import { redirectIcon } from "./icons.js";
 import catalog from "./scratch-studios.js";
 import { studioCover } from "./studios.js";
 import { interruptScrollMotion, scrollHomeTo } from "./scroll-motion.js";
 
-const dateLabel = new Intl.DateTimeFormat("en-US", {
-  month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
-});
 const arrow = direction => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="${direction < 0 ? "M20 12H4m7-7-7 7 7 7" : "M4 12h16m-7-7 7 7-7 7"}"/></svg>`;
 const clamp = (value, max) => Math.max(0, Math.min(value, max));
 
@@ -58,7 +56,7 @@ function releaseCard(entry, startsYear) {
   const yearMark = document.createElement("span");
   yearMark.className = "tl-year-mark";
   yearMark.setAttribute("aria-hidden", "true");
-  if (startsYear) yearMark.textContent = year;
+  if (startsYear) yearMark.textContent = numberLabel(year);
   const link = document.createElement("a");
   link.className = studio ? "tl-link tl-studio" : "tl-link tl-project";
   const image = studio ? studioCover(studio) : new Image(480, 360);
@@ -79,10 +77,10 @@ function releaseCard(entry, startsYear) {
   art.append(image);
   const time = document.createElement("time");
   time.dateTime = studio ? studio.createdAt : project.sharedAt;
-  time.textContent = dateLabel.format(timestamp);
+  time.textContent = dateLabel(timestamp);
   const kind = document.createElement("span");
   kind.className = "tl-kind";
-  kind.textContent = studio ? "Studio" : "Project";
+  kind.dataset.i18n = studio ? "studio" : "project";
   const title = document.createElement("span");
   title.className = "tl-title";
   title.dir = "auto";
@@ -104,18 +102,18 @@ export function mountTimeline() {
   section.innerHTML = `
     <div class="tl-stage">
       <div class="tl-header">
-        <div><p class="tl-kicker">Shared on Scratch</p><h2>Project timeline</h2></div>
-        <nav class="tl-years" aria-label="Jump to a year"></nav>
+        <div><p class="tl-kicker" data-i18n="shared"></p><h2 data-i18n="timeline"></h2></div>
+        <nav class="tl-years" data-label="jumpYear"></nav>
       </div>
-      <div class="tl-window" tabindex="0" role="region" aria-label="Timeline milestones" aria-description="Use the left and right arrows to explore projects by share date.">
+      <div class="tl-window" tabindex="0" role="region" data-label="milestones" data-description="timelineHelp">
         <ol class="tl-track"></ol>
       </div>
       <div class="tl-footer">
         <div class="tl-controls">
-          <button type="button" data-tl-prev aria-label="Previous milestone">${arrow(-1)}</button>
-          <button type="button" data-tl-next aria-label="Next milestone">${arrow(1)}</button>
+          <button type="button" data-tl-prev data-label="previousMilestone">${arrow(-1)}</button>
+          <button type="button" data-tl-next data-label="nextMilestone">${arrow(1)}</button>
         </div>
-        <label class="tl-archive"><select aria-label="Browse all shared projects by date"><option value="">Browse projects</option></select>${redirectIcon}</label>
+        <label class="tl-archive"><select data-label="archiveLabel"><option value="" data-i18n="browse"></option></select>${redirectIcon}</label>
       </div>
     </div>`;
   const stage = section.querySelector(".tl-stage");
@@ -126,20 +124,25 @@ export function mountTimeline() {
   const next = section.querySelector("[data-tl-next]");
   const picker = section.querySelector(".tl-archive select");
 
-  for (const [year, entries] of years) {
-    const group = document.createElement("optgroup");
-    group.label = String(year);
-    for (const {project, timestamp} of entries) {
-      group.append(new Option(`${dateLabel.format(timestamp)} · ${project.title}`, String(project.id)));
+  function updateArchive() {
+    picker.replaceChildren(picker.firstElementChild);
+    for (const [year, entries] of years) {
+      const group = document.createElement("optgroup");
+      group.label = numberLabel(year);
+      for (const {project, timestamp} of entries) {
+        group.append(new Option(`${dateLabel(timestamp)} · ${project.title}`, String(project.id)));
+      }
+      picker.append(group);
     }
-    picker.append(group);
+    if (undated.length) {
+      const group = document.createElement("optgroup");
+      group.label = t("undated");
+      for (const project of undated) group.append(new Option(project.title, String(project.id)));
+      picker.append(group);
+    }
   }
-  if (undated.length) {
-    const group = document.createElement("optgroup");
-    group.label = "Share date unavailable";
-    for (const project of undated) group.append(new Option(project.title, String(project.id)));
-    picker.append(group);
-  }
+  updateArchive();
+  window.addEventListener("studio-language", updateArchive);
   picker.addEventListener("change", () => {
     if (!picker.value) return;
     // Use a real hash link to preserve Home's existing navigation/history flow.
@@ -159,8 +162,9 @@ export function mountTimeline() {
     section.querySelector(".tl-controls").remove();
     const message = document.createElement("p");
     message.className = "tl-empty";
-    message.textContent = "Share dates are unavailable.";
+    message.dataset.i18n = "noDates";
     stage.querySelector(".tl-header").after(message);
+    translate(section);
     return;
   }
 
@@ -172,7 +176,8 @@ export function mountTimeline() {
   const yearButtons = [...new Set(nodes.map(node => node.year))].map(year => {
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = year;
+    button.dataset.year = year;
+    button.textContent = numberLabel(year);
     button.addEventListener("click", () => goTo(nodes.findIndex(node => node.year === year), true));
     yearNav.append(button);
     return button;
@@ -185,6 +190,8 @@ export function mountTimeline() {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   let pinned = false, controlledX = 0, axis = 1;
   let maxScroll = 0;
+  let fraction = 0;
+  let resumeAt = null;
   let travel = 0;
   let header = 0;
   let active = -1;
@@ -192,7 +199,7 @@ export function mountTimeline() {
   let indicatedButton = null;
 
   function indicateYear() {
-    const button = yearButtons.find(button => Number(button.textContent) === nodes[active]?.year);
+    const button = yearButtons.find(button => Number(button.dataset.year) === nodes[active]?.year);
     if (!button || button === indicatedButton) return;
     // Scale a fixed one-pixel line from its left edge, even across wrapped rows.
     const x = button.offsetLeft;
@@ -212,12 +219,13 @@ export function mountTimeline() {
     const distance = clamp(axis * viewport.scrollLeft, maxScroll);
     // All milestones share one width. Map the normalized position directly
     // without reading every card's layout on every scroll frame.
-    const i = maxScroll ? Math.round(distance / maxScroll * (cards.length - 1)) : 0;
+    fraction = maxScroll ? distance / maxScroll : 0;
+    const i = Math.round(fraction * (cards.length - 1));
     if (i !== active) {
       active = i;
       cards.forEach((card,n) => card.classList.toggle("tl-current", n === i));
       yearButtons.forEach(button => {
-        if (Number(button.textContent) === nodes[i].year) button.setAttribute("aria-current", "date");
+        if (Number(button.dataset.year) === nodes[i].year) button.setAttribute("aria-current", "date");
         else button.removeAttribute("aria-current");
       });
     }
@@ -232,10 +240,18 @@ export function mountTimeline() {
       // WebKit rounds document scroll coordinates. Snap the subpixel
       // remainder so End reaches the last card and disables Next reliably.
       const offset = header - section.getBoundingClientRect().top;
-      const progress = offset <= 1 ? 0 : offset >= travel - 1 ? 1 : offset / travel;
+      let progress = offset <= 1 ? 0 : offset >= travel - 1 ? 1 : offset / travel;
+      // The document's resize/motion handlers have restored the visible
+      // section. Resume the independent strip's last position only if the
+      // reader is still here, never pull them back from a later section.
+      if (resumeAt !== null && offset >= -2 && offset <= travel + 2) {
+        progress = resumeAt;
+        window.scrollTo({ top: scrollY - offset + travel * progress, behavior: "instant" });
+      }
       viewport.scrollLeft = axis * progress * maxScroll;
       controlledX = viewport.scrollLeft;
     }
+    resumeAt = null;
     display();
   }
   function queue() {
@@ -243,6 +259,8 @@ export function mountTimeline() {
   }
   function measure() {
     if (!section.offsetWidth) return;
+    const wasPinned = pinned;
+    const oldAxis = axis;
     axis = getComputedStyle(viewport).direction === "rtl" ? -1 : 1;
     header = parseFloat(getComputedStyle(section).getPropertyValue("--header")) || 0;
     indicatedButton = null;
@@ -256,7 +274,12 @@ export function mountTimeline() {
       pinned = false;
       section.classList.remove("tl-pinned");
     }
-    maxScroll = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
+    const width = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
+    if (pinned && !wasPinned && maxScroll) resumeAt = fraction;
+    if (!pinned && (wasPinned || oldAxis !== axis || width !== maxScroll)) {
+      viewport.scrollLeft = axis * width * fraction;
+    }
+    maxScroll = width;
     controlledX = viewport.scrollLeft;
     travel = pinned ? Math.ceil(maxScroll * .62) : 0;
     section.style.setProperty("--tl-travel", `${travel}px`);
@@ -312,6 +335,16 @@ export function mountTimeline() {
   window.addEventListener("scroll", queue, {passive:true});
   window.addEventListener("resize", measure);
   window.addEventListener("studio-motion", measure);
+  translate(section);
+  window.addEventListener("studio-language", () => {
+    cards.forEach((card, i) => {
+      card.querySelector("time").textContent = dateLabel(nodes[i].timestamp);
+      const mark = card.querySelector(".tl-year-mark");
+      if (mark.textContent) mark.textContent = numberLabel(nodes[i].year);
+    });
+    yearButtons.forEach(button => { button.textContent = numberLabel(button.dataset.year); });
+    measure();
+  });
   reduce.addEventListener("change", measure);
   // ResizeObserver is also notified when pinning changes the card geometry.
   // Never mutate the observed box in the middle of that notification.
@@ -323,4 +356,13 @@ export function mountTimeline() {
   resize.observe(viewport);
   resize.observe(yearNav);
   measure();
+
+  return function restoreTimeline() {
+    // Reconcile the horizontal scroll origin before a queued native scroll
+    // can overwrite the restored page position, e.g. after changing direction
+    // in Projects while Home was hidden.
+    measure();
+    cancelAnimationFrame(frame);
+    paint();
+  };
 }

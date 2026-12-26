@@ -23,6 +23,14 @@ Reloads and ordinary page changes hold the decoded route logo at a constant size
 
 See the [interaction design notes](design/interaction.md) for the live references and behavior decisions.
 
+## Languages
+
+The globe in the header switches between English, Arabic, Simplified Chinese, Spanish, French and Russian. A saved choice in `futureapollo.language` takes precedence over the browser's preferred languages. English is the fallback. Changing the language preserves the current view. Arabic uses a right-to-left layout. Public project and studio names, Scratch instructions, credits and cover artwork stay as published by their authors.
+
+To add a language, copy [locales/en.js](locales/en.js) into `locales/` and set a unique lowercase `code`, a BCP 47 `locale`, the language's own `name` and its `dir`. Translate the messages, keeping placeholders such as `{title}` intact. Supply the language's plural forms for version counts, including `other`. Import the file and add the pack to `languages` in [locales/index.js](locales/index.js). The menu, browser matching, dates and numbers use that registry.
+
+Run `node --test tools/test_languages.mjs` with Node 22.7 or later to check pack coverage, substitutions and language selection.
+
 ## Scratch updates
 
 `python3 tools/refresh_scratch.py` fetches every page of the account’s shared projects and public favorites. It records each public sharing date, caches Scratch’s saved 480 × 360 thumbnail for each upload, and rechecks changed image revisions. Pass `--refresh-covers` to redownload every cover. Studies use these covers as the posters for their motion previews. The project list and the favorites list follow Scratch’s ordering. Play project opens a TurboWarp embed with the project’s public Instructions and Notes and Credits alongside it. The text is synced from Scratch and fetched when a player opens. Open on Scratch links to the original project. [Scratch profile](https://scratch.mit.edu/users/FutureApollo765/) · [TurboWarp embed documentation](https://docs.turbowarp.org/embedding)

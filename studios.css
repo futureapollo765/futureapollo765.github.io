@@ -38,7 +38,7 @@
   position: relative;
   display: grid;
   width: min(100%, clamp(208px, 19vw, 350px));
-  border-left: 1px solid #454547;
+  border-inline-start: 1px solid #454547;
 }
 .studios-jumps::before {
   content: "";
@@ -57,7 +57,8 @@
   gap: 8px;
   min-height: clamp(46px, 3.9vw, 64px);
   border: 0;
-  padding: 0 0 0 clamp(16px, 1.6vw, 28px);
+  padding: 0;
+  padding-inline-start: clamp(16px, 1.6vw, 28px);
   background: none;
   color: var(--muted);
   font-size: clamp(18px, 1.55vw, 28px);
@@ -160,7 +161,7 @@
   .studios-jumps {
     grid-template-columns: 1fr 1fr;
     width: 100%;
-    border-left: 0;
+    border-inline-start: 0;
     border-bottom: 1px solid #505052;
   }
   .studios-jumps::before { inset: auto auto -1px 0; height: 2px; width: 50%; }

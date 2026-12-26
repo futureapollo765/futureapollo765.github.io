@@ -1,3 +1,4 @@
+import { t, translate } from "./language.js";
 const host = document.querySelector("#studio-intro");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const visitKey = "futureapollo765.studio-intro.v4";
@@ -60,7 +61,7 @@ function shouldPlayIntro() {
 function playIntro() {
   const dialog = document.createElement("dialog");
   dialog.className = "studio-intro-dialog";
-  dialog.setAttribute("aria-label", "FutureApollo765 — Initializing");
+  dialog.setAttribute("aria-label", "FutureApollo765 — " + t("initializing"));
   dialog.style.setProperty("--intro-reveal-duration", revealDuration + "ms");
   dialog.innerHTML = `
     <div class="studio-intro-screen">
@@ -80,18 +81,19 @@ function playIntro() {
       </div>
       <div class="studio-intro-caption">
         <p class="studio-intro-name">FutureApollo765</p>
-        <p class="studio-intro-status">Initializing</p>
-        <span class="studio-intro-rail" role="progressbar" aria-label="Initializing"><i></i></span>
+        <p class="studio-intro-status" data-i18n="initializing"></p>
+        <span class="studio-intro-rail" role="progressbar" data-label="initializing"><i></i></span>
       </div>
     </div>
     </div>`;
 
+  translate(dialog);
   const logo = dialog.querySelector(".studio-intro-logo");
 
   const skip = document.createElement("button");
   skip.type = "button";
   skip.className = "studio-intro-skip";
-  skip.textContent = "Skip intro";
+  skip.textContent = t("skipIntro");
   dialog.querySelector(".studio-intro-screen").append(skip);
   host.append(dialog);
   host.hidden = false;
