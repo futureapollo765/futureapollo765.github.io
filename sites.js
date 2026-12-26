@@ -13,67 +13,74 @@ export function mountSites(section) {
     position.setAttribute("aria-label", links[current].querySelector("h3").textContent);
   }
 
-  // Keep a single composite of the visible image under the incoming wipe.
-  // On interruption only the revealed strip joins it. Even A → B → A never
-  // promotes a half-visible screenshot to a full frame or queues a stale turn.
-  const backdrop = document.createElement("canvas");
-  backdrop.setAttribute("aria-hidden", "true");
-  backdrop.className = "site-backdrop";
+  // Each visit gets its own layer, including a return to an image still wiping.
+  // The real links underneath always point to the latest selection.
+  const images = links.map(link => link.querySelector(".site-preview img"));
+  const layers = document.createElement("div");
+  layers.className = "site-wipes";
+  layers.setAttribute("aria-hidden", "true");
+  section.querySelector(".sites-gallery").append(layers);
+  const running = new Map();
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  let wipe = null;
-  let reverse = false;
 
   function settle() {
-    wipe?.cancel();
-    wipe = null;
-    backdrop.remove();
+    for (const animation of running.values()) animation.cancel();
+    running.clear();
+    layers.replaceChildren();
   }
 
-  function preserve(image) {
-    if (!image.naturalWidth) return Boolean(wipe);
-    if (!wipe) {
-      backdrop.width = image.naturalWidth;
-      backdrop.height = image.naturalHeight;
+  function addLayer(image) {
+    const layer = new Image();
+    layer.alt = "";
+    layer.src = image.currentSrc || image.src;
+    layers.append(layer);
+    return layer;
+  }
+
+  function wipe(incoming, direction) {
+    if (!layers.childElementCount) addLayer(images[current]);
+    const layer = addLayer(incoming);
+    const reverse = (direction < 0) !== (language.dir === "rtl");
+    const start = reverse ? "inset(0 0 0 100%)" : "inset(0 100% 0 0)";
+    const animation = layer.animate([{ clipPath: start }, { clipPath: "inset(0)" }], {
+      duration: 580, easing: getComputedStyle(section).getPropertyValue("--ease").trim(),
+    });
+    running.set(layer, animation);
+    if (!incoming.complete) {
+      animation.pause();
+      layer.decode().catch(() => {}).then(() => { if (running.has(layer)) animation.play(); });
     }
-    const context = backdrop.getContext("2d");
-    if (!context) return false;
-    const progress = wipe ? wipe.effect.getComputedTiming().progress ?? 0 : 1;
-    const width = Math.round(progress * backdrop.width);
-    const x = reverse ? backdrop.width - width : 0;
-    if (width) context.drawImage(image, x, 0, width, backdrop.height, x, 0, width, backdrop.height);
-    return true;
+    animation.onfinish = () => {
+      if (!running.delete(layer)) return;
+      if (!running.size) {
+        layers.replaceChildren();
+        return;
+      }
+      // Keep all moving layers and just the newest fully revealed image.
+      // Slow downloads can put finish events in a different order from hovers.
+      let covered = false;
+      for (const frame of [...layers.children].reverse()) {
+        if (running.has(frame)) continue;
+        if (covered) frame.remove();
+        covered = true;
+      }
+    };
   }
 
   function preview(index, direction = index - current) {
     const next = (index + links.length) % links.length;
     if (current === next) return;
-    const incoming = links[next].querySelector(".site-preview img");
-    const moving = controls.offsetWidth && !reduced.matches && incoming.animate &&
-      !document.documentElement.classList.contains("motion-paused") &&
-      preserve(links[current].querySelector(".site-preview img"));
-    settle();
+    if (controls.offsetWidth && !reduced.matches && images[next].animate &&
+        !document.documentElement.classList.contains("motion-paused")) {
+      wipe(images[next], direction);
+    }
     links[current].classList.remove("is-current");
     current = next;
     links[current].classList.add("is-current");
     updatePosition();
-    if (!moving) return;
-
-    incoming.before(backdrop);
-    reverse = (direction < 0) !== (language.dir === "rtl");
-    const start = reverse ? "inset(0 0 0 100%)" : "inset(0 100% 0 0)";
-    const animation = incoming.animate([{ clipPath: start }, { clipPath: "inset(0)" }], {
-      duration: 580, easing: getComputedStyle(section).getPropertyValue("--ease").trim(), fill: "both",
-    });
-    wipe = animation;
-    if (!incoming.complete) {
-      animation.pause();
-      incoming.decode().catch(() => {}).then(() => { if (wipe === animation) animation.play(); });
-    }
-    animation.onfinish = () => { if (wipe === animation) settle(); };
   }
 
   window.addEventListener("studio-motion", settle);
-  window.addEventListener("studio-language", settle);
   reduced.addEventListener("change", settle);
   new ResizeObserver(() => { if (!controls.offsetWidth) settle(); }).observe(controls);
 
