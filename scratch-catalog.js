@@ -734,9 +734,9 @@ export default {
       "title": "Mini Airways",
       "author": "FutureApollo765",
       "sharedAt": "2026-12-26T12:48:53.000Z",
-      "thumbnail": "./assets/projects/1454394027.png?v=1798289333",
+      "thumbnail": "./assets/projects/1454394027.png?v=1798375978",
       "embed": "https://turbowarp.org/1454394027/embed?hqpen",
-      "details": "./assets/project-details/1454394027.json?v=45d9541d58c7",
+      "details": "./assets/project-details/1454394027.json?v=eee6bb5f232c",
       "detailSections": [
         "instructions"
       ]
