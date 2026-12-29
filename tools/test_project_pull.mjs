@@ -49,7 +49,7 @@ function footer(t) {
     progress:() => Math.round(100 - (arc.style.strokeDashoffset ?? 100)),
     ready:() => link.classList.contains("ready"),
     opens:() => opens,
-    wheel:(deltaY, extra) => emit(document, "wheel", {deltaY, deltaX:0, ...extra}),
+    wheel:(deltaY, extra) => emit(document, "wheel", {deltaY, deltaX:0, deltaMode:0, ...extra}),
     touch:(phase, distance = 0, horizontal = 0) => emit(home, "touch" + phase, {
       touches:["end", "cancel"].includes(phase) ? [] :
         [{identifier:1, clientX:100 + horizontal, clientY:500 - distance}]
@@ -57,9 +57,9 @@ function footer(t) {
   };
 }
 
-test("a wheel burst fills visibly before it arms, waits for the last sample and opens once", t => {
+test("a burst of discrete line-wheel ticks fills visibly, waits for release and opens once", t => {
   const f = footer(t);
-  for (let i = 0; i < 8; i++) f.wheel(600);
+  for (let i = 0; i < 8; i++) f.wheel(6, {deltaMode:1});
   for (let i = 0; i < 3; i++) {
     f.tick(64);
     assert.ok(f.progress() > i * 25 && f.progress() < 100);
@@ -77,7 +77,7 @@ test("a wheel burst fills visibly before it arms, waits for the last sample and 
 test("small edge movement keeps a pull, reversal passes through and immediate retries work", t => {
   const f = footer(t);
   for (let attempt = 0; attempt < 4; attempt++) {
-    for (let i = 0; i < 5; i++) f.wheel(100);
+    for (let i = 0; i < 5; i++) { f.wheel(100); f.tick(60); }
     f.tick(260);
     f.window.scrollTo({ top:996 });
     assert.ok(f.ready());
@@ -132,6 +132,73 @@ test("native upward and sideways swipes remain free, reversing a captured pull s
   assert.equal(f.opens(), 0);
 });
 
+test("one touch can reverse into the page and refill the ring on every return to the edge", t => {
+  const f = footer(t);
+  f.touch("start");
+  for (const reverse of [0, -8, -115, -75]) {
+    f.touch("move", 190);
+    f.tick(250);
+    assert.ok(f.ready());
+    f.touch("move", reverse);
+    f.tick(160);
+    assert.equal(f.progress(), 0);
+    assert.equal(scrollY, 1000 + reverse);
+    f.touch("move", reverse / 2);
+    f.tick(80);
+    assert.equal(f.progress(), 0);
+    f.touch("move", 88);
+    f.tick(130);
+    assert.equal(scrollY, 1000);
+    assert.equal(f.progress(), 50);
+    assert.equal(f.opens(), 0);
+  }
+  f.touch("move", 190);
+  f.tick(750);
+  assert.ok(f.ready());
+  assert.equal(f.opens(), 0);
+  f.touch("end");
+  f.tick(600);
+  assert.equal(f.opens(), 1);
+});
+
+test("release away from the edge or after a partial refill never opens Projects", t => {
+  const f = footer(t);
+  for (const last of [-70, 0, 85]) {
+    f.window.scrollTo({top:1000});
+    f.touch("start");
+    f.touch("move", 210);
+    f.tick(280);
+    f.touch("move", -100);
+    f.touch("move", last);
+    f.touch("end");
+    f.tick(780);
+    assert.equal(f.opens(), 0);
+    assert.equal(f.progress(), 0);
+    assert.equal(scrollY, 1000 + Math.min(0, last));
+  }
+});
+
+test("a long reversal keeps the same finger in control past the footer observer", t => {
+  const f = footer(t);
+  f.touch("start");
+  f.touch("move", 110);
+  f.touch("move", -760);
+  f.enters(false);
+  f.tick(160);
+  assert.equal(scrollY, 240);
+  assert.equal(f.progress(), 0);
+  f.touch("move", -20);
+  assert.equal(scrollY, 980);
+  f.enters(true);
+  f.touch("move", 88);
+  f.tick(160);
+  assert.equal(f.progress(), 50);
+  f.touch("cancel");
+  f.tick(750);
+  assert.equal(f.opens(), 0);
+  assert.equal(f.progress(), 0);
+});
+
 test("touch release, cancel and re-grab never reuse a pending navigation", t => {
   const f = footer(t);
   for (const phase of ["end", "cancel"]) {
@@ -156,7 +223,7 @@ test("touch release, cancel and re-grab never reuse a pending navigation", t => 
 
 test("focused fields, a pending send and a scroll away cannot activate the map", t => {
   const f = footer(t);
-  const burst = () => { for (let i = 0; i < 6; i++) f.wheel(100); };
+  const burst = () => { for (let i = 0; i < 6; i++) { f.wheel(100); f.tick(60); } };
   f.document.activeElement = { matches:() => true };
   burst();
   f.tick(500);
@@ -191,4 +258,85 @@ test("a single large wheel event cannot skip the intermediate states", t => {
   f.tick(950);
   assert.equal(f.opens(), 0);
   assert.equal(f.progress(), 0);
+});
+
+test("batched pixel input and a short swipe with momentum stay partial", t => {
+  const f = footer(t);
+  for (let i = 0; i < 20; i++) f.wheel(180);
+  f.tick(300);
+  assert.ok(f.progress() > 0 && f.progress() <= 20);
+  f.tick(650);
+  assert.equal(f.progress(), 0);
+  for (const delta of [2, 7, 15, 40, 86, 133, 170]) {
+    f.wheel(delta);
+    f.tick(8);
+  }
+  for (let i = 0; i < 75; i++) {
+    f.wheel(Math.round(190 * .93 ** i));
+    f.tick(8);
+  }
+  assert.ok(f.progress() > 0 && f.progress() < 45, "momentum should not finish a swipe");
+  assert.equal(f.ready(), false);
+  f.tick(950);
+  assert.equal(f.progress(), 0);
+  assert.equal(f.opens(), 0);
+});
+
+test("uneven momentum packets cannot arm a short flick, but another swipe can finish it", t => {
+  const f = footer(t);
+  for (const delta of [1, 4, 14, 38, 70, 110, 150]) {
+    f.wheel(delta);
+    f.tick(8);
+  }
+  // Alternating large and small samples hide an overall drop in speed.
+  for (let i = 0; i < 80; i++) {
+    f.wheel(Math.round(185 * Math.exp(-i * 8 / 170) * (i % 2 ? 1.13 : .87)));
+    f.tick(8);
+  }
+  assert.ok(f.progress() > 0 && f.progress() < 65);
+  assert.equal(f.ready(), false);
+  for (let i = 0; i < 60; i++) { f.wheel(16); f.tick(8); }
+  assert.ok(f.ready());
+  f.tick(210);
+  assert.equal(f.opens(), 0);
+  f.tick(280);
+  assert.equal(f.opens(), 1);
+});
+
+test("a low-frequency trackpad tail can outlast the fill time without completing a flick", t => {
+  const f = footer(t);
+  for (const delta of [1, 4, 9, 14, 25, 40, 76]) {
+    f.wheel(delta);
+    f.tick(17);
+  }
+  for (let i = 0; i < 50; i++) {
+    f.wheel(Math.round(185 * Math.exp(-i * 8 / 170) * (i % 2 ? .87 : 1.13)));
+    f.tick(17);
+  }
+  assert.ok(f.progress() > 0 && f.progress() < 90);
+  f.tick(950);
+  assert.equal(f.progress(), 0);
+  assert.equal(f.opens(), 0);
+});
+
+test("continuous swipes respect elapsed time across input rates, then wait for release", t => {
+  const f = footer(t);
+  for (const interval of [4, 8, 16, 32]) {
+    for (let i = 0; i < 256; i += interval) {
+      f.wheel(3 * interval);
+      f.tick(interval);
+    }
+    const mid = f.progress();
+    assert.ok(mid >= 35 && mid <= 72, `${interval}ms input reached ${mid}%`);
+    assert.equal(f.ready(), false);
+    assert.ok(f.wheel(-1));
+    f.tick(700);
+    assert.equal(f.opens(), 0);
+  }
+  for (let i = 0; i < 90; i++) { f.wheel(14); f.tick(8); }
+  assert.ok(f.ready());
+  f.tick(320);
+  assert.equal(f.opens(), 0);
+  f.tick(120);
+  assert.equal(f.opens(), 1);
 });

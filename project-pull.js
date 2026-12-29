@@ -2,6 +2,9 @@
 const wheelDistance = 480;
 const maxWheelStep = wheelDistance / 5; // One large sample can fill at most one fifth.
 const wheelIdle = 380;
+const swipeFillTime = 500;
+const swipeAverageTime = 28;
+const swipePeakTime = 1200;
 const touchSlop = 6;
 const edgeDrift = 20;
 const fields = "input, textarea, select, [contenteditable], iframe";
@@ -13,11 +16,13 @@ export function mountProjectPull(home, contact) {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   let touch = null;
   let approach = null;
+  let lastWheel = null;
   let wheelTravel = 0;
   let target = 0, shown = 0;
   let frame = 0, lastFrame = 0;
   let waitingForFill = false;
   let timer;
+  let nearby = false;
   let listeners;
 
   // Measure the stationary footer, never the moving link. Allow small WebKit
@@ -91,10 +96,14 @@ export function mountProjectPull(home, contact) {
     if (shown >= 1 && (event?.type === "click" && link.contains(event.target) ||
         event?.type === "hashchange" && location.hash === link.hash)) return;
     clearTimeout(timer);
-    approach = touch = null;
+    approach = lastWheel = touch = null;
     waitingForFill = false;
     wheelTravel = 0;
     if (target || shown) follow(0);
+    if (!nearby) {
+      listeners?.abort();
+      listeners = null;
+    }
   }
 
   function finishPull() {
@@ -110,6 +119,31 @@ export function mountProjectPull(home, contact) {
   function awaitWheelRelease() {
     clearTimeout(timer);
     timer = setTimeout(finishPull, wheelIdle);
+  }
+
+  // Trackpads and wheels share the same DOM event. Closely spaced pixel
+  // samples share a travel limit based on elapsed time. A batch in one frame
+  // cannot spend a full wheel tick per sample or leave queued travel behind.
+  function wheelStep(delta, mode, now) {
+    const previous = lastWheel;
+    const elapsed = previous ? now - previous.time : Infinity;
+    const swipe = mode === 0 && elapsed < (previous?.swipe ? 80 : 42);
+    if (!swipe) {
+      lastWheel = { time:now, swipe, strength:delta, peak:delta };
+      return Math.min(maxWheelStep, delta);
+    }
+    // WebKit can batch momentum into alternating large and small deltas.
+    // Compare recent movement with a peak that outlasts a slow momentum tail.
+    // A fresh acceleration out of the trough resumes the pull immediately.
+    const strength = delta + previous.strength * Math.exp(-elapsed / swipeAverageTime);
+    const renewed = previous.trough != null && strength > previous.trough * 1.5;
+    const peak = renewed ? strength : Math.max(strength, previous.peak * Math.exp(-elapsed / swipePeakTime));
+    const coasting = strength * 1.5 < peak;
+    const trough = coasting ? Math.min(strength, previous.trough ?? strength) : null;
+    lastWheel = { time:now, swipe, strength, peak, trough };
+    if (coasting) return 0;
+    const limit = Math.min(40, elapsed) * wheelDistance / swipeFillTime;
+    return Math.min(delta, Math.max(limit, 16 - wheelTravel));
   }
 
   function wheel(event) {
@@ -144,7 +178,7 @@ export function mountProjectPull(home, contact) {
     }
     approach = null;
     if (wheelTravel < wheelDistance) {
-      wheelTravel += Math.min(maxWheelStep, delta);
+      wheelTravel += wheelStep(delta, event.deltaMode, now);
       follow(wheelTravel / wheelDistance);
     }
     awaitWheelRelease();
@@ -172,16 +206,13 @@ export function mountProjectPull(home, contact) {
       touch.dragging = true;
     }
     event.preventDefault();
-    // After preventDefault the browser cannot restart native panning halfway
-    // through this touch. Carry only the remaining reversed drag up the page.
-    // The next touch starts with normal native scrolling again.
-    if (up < -touchSlop || touch.scrollOrigin !== undefined) {
-      if (touch.scrollOrigin === undefined) {
-        touch.scrollOrigin = scrollY;
-        follow(0);
-      }
-      window.scrollTo({ top:touch.scrollOrigin + Math.min(0, up), behavior:"instant" });
-      return;
+    // After claiming the touch, use the same origin in both directions.
+    // Below it the page scrolls. Above it the remaining drag fills the ring.
+    // Re-measure the edge because Safari can resize its toolbar mid-gesture.
+    if (up < -touchSlop || touch.panning) {
+      const bottom = scrollY + slot.getBoundingClientRect().bottom - innerHeight;
+      touch.panning = up < 0;
+      window.scrollTo({ top:bottom + Math.min(0, up), behavior:"instant" });
     }
     follow((up - touchSlop) / touch.distance);
   }
@@ -195,18 +226,18 @@ export function mountProjectPull(home, contact) {
   }
 
   function scrolled() {
-    if ((wheelTravel || touch || waitingForFill) && touch?.scrollOrigin === undefined && !atEnd(edgeDrift)) reset();
+    if ((wheelTravel || touch || waitingForFill) && !touch?.panning && !atEnd(edgeDrift)) reset();
   }
 
   // Install the boundary behavior ahead of arrival so Safari doesn't start
   // a native bounce first. Neither the ring nor the form moves this observer.
   function observe(entries) {
-    const nearby = entries.at(-1).isIntersecting;
+    nearby = entries.at(-1).isIntersecting;
     document.documentElement.classList.toggle("near-project-pull", nearby);
     if (!nearby) {
-      listeners?.abort();
-      listeners = null;
-      reset();
+      // On tall screens the same touch can move the footer out of the
+      // observer's margin and back. Keep it until release or cancellation.
+      if (!touch?.panning || home.hidden) reset();
       return;
     }
     if (listeners) return;

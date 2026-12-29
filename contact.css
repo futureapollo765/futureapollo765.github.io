@@ -2,14 +2,19 @@
 #contact {
   --ease: cubic-bezier(.2, .76, .22, 1);
   --rule: #656567;
+  scroll-margin-top: var(--header);
+  background: var(--paper);
+}
+/* The section stays put for scroll measurements. Its visible surface,
+   including the edge against Sites, moves as a single layer. */
+.contact-content {
   display: grid;
   grid-template-columns: minmax(0, .7fr) minmax(0, 1fr);
   column-gap: clamp(48px, 7.5vw, 160px);
   align-content: center;
   min-height: calc(100svh - var(--header) - var(--pull-height));
   padding: clamp(56px, 7.5svh, 130px) var(--page-inset) 0;
-  scroll-margin-top: var(--header);
-  background: var(--paper);
+  background: inherit;
 }
 #contact:focus, .contact-success h3:focus { outline: none; }
 .contact-heading { display: flex; flex-direction: column; gap: clamp(36px, 5svh, 88px); }
@@ -242,7 +247,7 @@ html.near-project-pull { overscroll-behavior-y: none; }
   #project-pull:hover { color: var(--ink); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  html:not(.motion-paused) #contact > * { transform: translateY(var(--contact-lift, 0px)); }
+  html:not(.motion-paused) .contact-content { transform: translateY(var(--contact-lift, 0px)); }
   html:not(.motion-paused) #project-pull { transform: translateY(var(--pull-lift, 0px)); }
   html:not(.motion-paused) #project-pull svg { transform: scale(var(--pull-scale, 1)); }
   html:not(.motion-paused) #project-pull path { transition: stroke .1s, transform .24s cubic-bezier(.2,.8,.2,1); }
@@ -250,13 +255,13 @@ html.near-project-pull { overscroll-behavior-y: none; }
   html:not(.motion-paused) #project-pull.ready path { transform: translateY(1px); }
 }
 @media (min-width: 881px) and (max-height: 790px) {
-  #contact { padding-block-start: 30px; }
+  .contact-content { padding-block-start: 30px; }
   .contact-field { padding-block: 26px 8px; margin-block-end: 10px; }
   .contact-body { padding-block-end: 30px; }
   .contact-body textarea { height: 4.5em; }
 }
 @media (max-width: 880px) {
-  #contact { grid-template-columns: minmax(0,1fr); gap: 28px; padding-block-start: 54px; }
+  .contact-content { grid-template-columns: minmax(0,1fr); gap: 28px; padding-block-start: 54px; }
   .contact-heading { flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; }
   .contact-art { flex: none; width: clamp(78px, 22vw, 144px); min-height: 0; aspect-ratio: 1.15; }
   .contact-art .cross, .contact-art::before { display: none; }
@@ -269,7 +274,7 @@ html.near-project-pull { overscroll-behavior-y: none; }
   .contact-submit { margin-inline-start: auto; }
 }
 @media (max-width: 580px) {
-  #contact { padding-block-start: 36px; gap: 14px; }
+  .contact-content { padding-block-start: 36px; gap: 14px; }
   .contact-field { margin-block-end: 12px; padding-block: 26px 9px; }
   .contact-field label { inset-block-start: 26px; }
   .contact-body { padding-bottom: 28px; }
@@ -277,7 +282,7 @@ html.near-project-pull { overscroll-behavior-y: none; }
   .contact-privacy { max-width: none; }
 }
 @media (max-width: 580px) and (max-height: 800px) {
-  #contact { padding-block-start: 22px; gap: 6px; }
+  .contact-content { padding-block-start: 22px; gap: 6px; }
   .contact-field { margin-block-end: 7px; padding-block-end: 5px; }
   .contact-body { padding-block-end: 26px; }
   .contact-body textarea { height: 4.5em; }
