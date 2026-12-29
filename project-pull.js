@@ -1,106 +1,162 @@
-// At the end of Home, another swipe or a few wheel steps open the map.
-// Use the same real link for a completed pull, a tap and keyboard access.
-const wheelDistance = 300;
+// One extra gesture at the end of Home opens the same link as a tap or Enter.
+const wheelDistance = 480;
+const maxWheelStep = wheelDistance / 5; // One large sample can fill at most one fifth.
 const wheelIdle = 380;
 const touchSlop = 6;
+const edgeDrift = 20;
 const fields = "input, textarea, select, [contenteditable], iframe";
 
 export function mountProjectPull(home, contact) {
   const link = home.querySelector("#project-pull");
+  const slot = link.parentElement;
   const arc = link.querySelector(".pull-progress");
-  const root = document.scrollingElement;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   let touch = null;
-  let progress = 0;
+  let approach = null;
+  let wheelTravel = 0;
+  let target = 0, shown = 0;
+  let frame = 0, lastFrame = 0;
+  let waitingForFill = false;
   let timer;
   let listeners;
-  let lastWheel = 0, lastDelta = 0, slowing = false;
 
-  function atEnd() {
-    return !home.hidden && root.scrollHeight - root.clientHeight - scrollY <= 1;
+  // Measure the stationary footer, never the moving link. Allow small WebKit
+  // viewport corrections during a pull without starting one above the edge.
+  function atEnd(tolerance = 3) {
+    return !home.hidden && slot.getBoundingClientRect().bottom - innerHeight <= tolerance;
   }
 
   function available() {
-    return atEnd() && !document.hidden && !location.hash.startsWith("#projects") &&
+    return !home.hidden && !document.hidden && !location.hash.startsWith("#projects") &&
       !document.querySelector(".studio-route-cover, dialog[open]") &&
       contact.dataset.state !== "sending" && !document.activeElement?.matches(fields) &&
-      (window.visualViewport?.scale ?? 1) === 1;
+      Math.abs((window.visualViewport?.scale ?? 1) - 1) < .01;
   }
 
-  function paint(amount) {
-    progress = Math.max(0, Math.min(1, amount));
-    // Travel beyond the threshold meets resistance. The arc itself always
-    // follows the finger, including a reversal from a completely full ring.
-    const lift = progress + .18 * Math.tanh(Math.max(0, amount - 1));
+  function ownsScroll(target) {
+    const field = target.closest?.(fields);
+    if (!field) return false;
+    // Empty fields occupy much of the phone screen. An ordinary swipe over
+    // one is a page gesture. Leave editing and actual nested scrolling alone.
+    return !field.matches("input, textarea") ||
+      (field.matches("textarea") && field.scrollHeight > field.clientHeight + 1);
+  }
+
+  function paint(lift) {
+    shown = lift;
+    const progress = Math.min(1, shown);
     contact.style.setProperty("--contact-lift", -62 * lift + "px");
     link.style.setProperty("--pull-lift", -38 * lift + "px");
     link.style.setProperty("--pull-scale", 1 + .12 * progress);
     arc.style.strokeDashoffset = 100 * (1 - progress);
-    link.classList.toggle("ready", progress === 1);
+    link.classList.toggle("ready", progress === 1 && target >= 1);
+  }
+
+  // Safari can batch a whole trackpad flick into a few milliseconds. Follow
+  // small movements exactly and limit how much of the arc a frame can skip.
+  // The lift, stroke and solid state all use this same displayed distance.
+  function update(now) {
+    frame = 0;
+    const dt = Math.max(0, Math.min(32, now - lastFrame));
+    lastFrame = now;
+    const remaining = target - shown;
+    const fillTime = wheelTravel ? 240 : 170;
+    const step = dt / (remaining < 0 ? 105 : fillTime);
+    if (!target && !touch) {
+      const returning = shown * Math.exp(-dt / 72);
+      paint(returning < .002 ? 0 : returning);
+    } else {
+      paint(Math.abs(remaining) <= step ? target : shown + Math.sign(remaining) * step);
+    }
+    if (shown !== target) frame = requestAnimationFrame(update);
+    if (waitingForFill && shown >= 1) finishPull();
+  }
+
+  function follow(amount) {
+    target = Math.max(0, Math.min(1, amount)) + .18 * Math.tanh(Math.max(0, amount - 1));
+    if (target < 1) link.classList.remove("ready");
+    if (reduce.matches || document.documentElement.classList.contains("motion-paused") ||
+        home.hidden || document.hidden) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      paint(target);
+    } else if (!frame && target !== shown) {
+      lastFrame = performance.now();
+      frame = requestAnimationFrame(update);
+    }
   }
 
   function reset(event) {
-    // Keep the filled button in place until the route cover has crossed it.
-    if (progress === 1 && (event?.type === "click" && link.contains(event.target) ||
+    // Leave the filled ring under the wipe until Home is hidden.
+    if (shown >= 1 && (event?.type === "click" && link.contains(event.target) ||
         event?.type === "hashchange" && location.hash === link.hash)) return;
     clearTimeout(timer);
-    touch = null;
-    home.classList.remove("pull-wheel", "pull-touch");
-    if (progress) paint(0);
+    approach = touch = null;
+    waitingForFill = false;
+    wheelTravel = 0;
+    if (target || shown) follow(0);
   }
 
   function finishPull() {
-    if (progress === 1 && available()) link.click();
-    else reset();
+    clearTimeout(timer);
+    if (target < 1 || !available() || !atEnd(edgeDrift)) { reset(); return; }
+    // A very fast swipe may finish before the last frames have been drawn.
+    waitingForFill = shown < 1;
+    if (!waitingForFill) link.click();
   }
 
-  // At the page edge the document doesn't move, so there's no scrollend.
-  // Every wheel sample extends the gesture, even after the ring is full.
+  // A stationary document at its limit emits no scrollend. Each additional
+  // trackpad sample postpones release even when the ring is already full.
   function awaitWheelRelease() {
     clearTimeout(timer);
     timer = setTimeout(finishPull, wheelIdle);
   }
 
   function wheel(event) {
-    if (touch || (!progress && !home.contains(event.target))) return;
-    if (event.defaultPrevented || event.buttons || event.ctrlKey || event.metaKey ||
-        event.altKey || event.shiftKey || event.target.closest?.(fields)) { reset(); return; }
-    if (event.deltaY < 0) {
-      lastWheel = 0;
-      reset();
-      return;
-    }
+    if (touch) return;
+    if (waitingForFill) reset();
+    // Always pass a reversal through to the document scroller on this event.
+    if (event.deltaY < 0 || event.defaultPrevented || event.buttons || event.ctrlKey ||
+        event.metaKey || event.altKey || event.shiftKey || !available() ||
+        ownsScroll(event.target)) { reset(); return; }
     if (!event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
-      if (progress) awaitWheelRelease();
+      if (wheelTravel) awaitWheelRelease();
       return;
     }
 
     const now = performance.now();
-    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? root.clientHeight : 1;
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1;
     const delta = event.deltaY * unit;
-    // Trackpad momentum gets rounded into repeated deltas near the end.
-    // Keep ignoring that tail until fresh input accelerates or pauses.
-    if (now - lastWheel >= 120 || delta > lastDelta + 1) slowing = false;
-    else if (delta < lastDelta) slowing = true;
-    lastWheel = now;
-    lastDelta = delta;
-    if (!available()) { reset(); return; }
-    if (event.cancelable) event.preventDefault();
-    if (!progress && slowing) return;
+    const edge = atEnd(wheelTravel ? edgeDrift : 1);
+    if (edge && event.cancelable) event.preventDefault();
 
-    if (progress < 1) {
-      home.classList.add("pull-wheel");
-      paint(progress + Math.min(120, delta) / wheelDistance);
+    // Filter only a decelerating arrival from above. Rounded momentum can
+    // repeat the same value a few times. Steady wheel steps work immediately.
+    let tail = 0;
+    if (approach && now - approach.time < 120) {
+      if (delta < approach.delta) tail = 4;
+      else if (delta === approach.delta) tail = Math.max(0, approach.tail - 1);
+    }
+    if (!edge || tail) {
+      if (wheelTravel) reset();
+      approach = { time:now, delta, tail };
+      return;
+    }
+    approach = null;
+    if (wheelTravel < wheelDistance) {
+      wheelTravel += Math.min(maxWheelStep, delta);
+      follow(wheelTravel / wheelDistance);
     }
     awaitWheelRelease();
   }
 
   function start(event) {
     reset();
-    if (event.touches.length !== 1 || !available() || event.defaultPrevented ||
-        event.target.closest(fields + ", button, label")) return;
+    if (event.touches.length !== 1 || event.defaultPrevented || !available() ||
+        !atEnd() || ownsScroll(event.target)) return;
     const { clientX, clientY, identifier } = event.touches[0];
     touch = { clientX, clientY, identifier, dragging:false,
-      distance:Math.max(96, Math.min(138, root.clientHeight * .16)) };
+      distance:Math.max(112, Math.min(164, innerHeight * .22)) };
   }
 
   function move(event) {
@@ -112,28 +168,42 @@ export function mountProjectPull(home, contact) {
     if (!touch.dragging) {
       const sideways = Math.abs(point.clientX - touch.clientX);
       if (Math.max(Math.abs(up), sideways) < touchSlop) return;
-      if (up <= sideways) { reset(); return; }
+      if (up <= sideways || !atEnd(edgeDrift)) { reset(); return; }
       touch.dragging = true;
-      home.classList.add("pull-touch");
     }
     event.preventDefault();
-    paint((up - touchSlop) / touch.distance);
+    // After preventDefault the browser cannot restart native panning halfway
+    // through this touch. Carry only the remaining reversed drag up the page.
+    // The next touch starts with normal native scrolling again.
+    if (up < -touchSlop || touch.scrollOrigin !== undefined) {
+      if (touch.scrollOrigin === undefined) {
+        touch.scrollOrigin = scrollY;
+        follow(0);
+      }
+      window.scrollTo({ top:touch.scrollOrigin + Math.min(0, up), behavior:"instant" });
+      return;
+    }
+    follow((up - touchSlop) / touch.distance);
   }
 
   function release(event) {
-    if (!touch?.dragging) { reset(); return; }
+    if (!touch?.dragging || event.defaultPrevented) { reset(); return; }
     if (event.cancelable) event.preventDefault(); // A short pull on the link isn't a tap.
     touch = null;
     if (!event.touches.length) finishPull();
     else reset();
   }
 
-  // Keep non-passive handlers off the rest of the page. A swipe which
-  // started above the end is always an ordinary native document scroll.
+  function scrolled() {
+    if ((wheelTravel || touch || waitingForFill) && touch?.scrollOrigin === undefined && !atEnd(edgeDrift)) reset();
+  }
+
+  // Install the boundary behavior ahead of arrival so Safari doesn't start
+  // a native bounce first. Neither the ring nor the form moves this observer.
   function observe(entries) {
-    const entry = entries.at(-1);
-    link.classList.toggle("is-clipped", entry.intersectionRatio < .9);
-    if (!entry.isIntersecting) {
+    const nearby = entries.at(-1).isIntersecting;
+    document.documentElement.classList.toggle("near-project-pull", nearby);
+    if (!nearby) {
       listeners?.abort();
       listeners = null;
       reset();
@@ -144,18 +214,17 @@ export function mountProjectPull(home, contact) {
     const signal = listeners.signal;
     const active = { passive:false, signal };
     const passive = { passive:true, signal };
-    // A pointer can cross the sticky header during a two-finger scroll.
     document.addEventListener("wheel", wheel, active);
     home.addEventListener("touchstart", start, passive);
     home.addEventListener("touchmove", move, active);
     home.addEventListener("touchend", release, active);
     home.addEventListener("touchcancel", reset, passive);
-    window.addEventListener("scroll", () => { if ((progress || touch) && !atEnd()) reset(); }, passive);
+    window.addEventListener("scroll", scrolled, passive);
     window.addEventListener("blur", reset, passive);
-    for (const name of ["pagehide", "hashchange", "keydown", "click", "studio-motion"]) {
+    for (const name of ["pagehide", "hashchange", "pointerdown", "keydown", "click", "studio-motion"]) {
       window.addEventListener(name, reset, { capture:true, signal });
     }
     document.addEventListener("visibilitychange", reset, passive);
   }
-  new IntersectionObserver(observe, { threshold:[0, .9] }).observe(link);
+  new IntersectionObserver(observe, { rootMargin:"0px 0px 640px" }).observe(slot);
 }

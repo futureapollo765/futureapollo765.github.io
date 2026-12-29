@@ -150,7 +150,7 @@
   box-shadow: 0 0 0 100px var(--paper) inset;
 }
 .contact-body { padding-block-end: 30px; }
-.contact-body textarea { resize: vertical; min-height: 4.4em; max-height: 50svh; overscroll-behavior: contain; }
+.contact-body textarea { resize: vertical; min-height: 4.4em; max-height: 50svh; }
 .contact-count { position: absolute; inset-inline-end: 0; bottom: 8px; font: 12px/1.2 var(--mono); color: var(--muted); }
 .contact-error {
   display: block;
@@ -208,8 +208,10 @@
 .contact-success bdi { font: 14px/1.5 var(--mono); margin-inline-start: 6px; }
 .contact-success button { background: none; color: var(--ink); padding: 0; min-height: 44px; margin-top: 30px; border: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 5px; }
 
-/* The link has a permanent place in the layout. Pulling moves only the
-   painted surfaces, so the document edge never moves with the gesture. */
+/* Let only the ring and the form rebound here. Keep native scrolling in
+   both directions and leave horizontal browser navigation alone. */
+html.near-project-pull { overscroll-behavior-y: none; }
+.project-pull-slot { height: var(--pull-height); }
 #project-pull {
   display: flex;
   flex-direction: column;
@@ -217,7 +219,7 @@
   gap: 4px;
   width: max-content;
   min-width: 72px;
-  height: var(--pull-height);
+  height: 100%;
   margin-inline: auto;
   padding: 3px 12px 0;
   color: var(--muted);
@@ -229,7 +231,6 @@
   outline-offset: -2px;
 }
 #project-pull svg { color: var(--ink); fill: none; stroke: currentColor; }
-#project-pull.is-clipped:not(:focus) { opacity: 0; pointer-events: none; }
 .pull-track { fill: transparent; stroke: #ffffff50; stroke-width: 1.5; }
 .pull-progress { stroke-width: 2; }
 #project-pull path { stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; }
@@ -241,16 +242,12 @@
   #project-pull:hover .pull-track { stroke: currentColor; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  html:not(.motion-paused) #contact { transform: translateY(var(--contact-lift, 0px)); }
+  html:not(.motion-paused) #contact > * { transform: translateY(var(--contact-lift, 0px)); }
   html:not(.motion-paused) #project-pull { transform: translateY(var(--pull-lift, 0px)); }
   html:not(.motion-paused) #project-pull svg { transform: scale(var(--pull-scale, 1)); }
   html:not(.motion-paused) #project-pull path { transition: stroke .1s, transform .24s cubic-bezier(.2,.8,.2,1); }
   html:not(.motion-paused) .pull-track { transition: fill .12s, stroke .2s; }
   html:not(.motion-paused) #project-pull.ready path { transform: translateY(1px); }
-  html:not(.motion-paused) .home-view:not(.pull-touch) :is(#contact, #project-pull, #project-pull svg, .pull-progress) {
-    transition: transform .42s cubic-bezier(.18,.86,.18,1), stroke-dashoffset .32s ease-out, opacity .24s;
-  }
-  html:not(.motion-paused) .home-view.pull-wheel :is(#contact, #project-pull, #project-pull svg, .pull-progress) { transition-duration: .14s; }
 }
 @media (min-width: 881px) and (max-height: 790px) {
   #contact { padding-block-start: 30px; }
