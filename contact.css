@@ -238,15 +238,15 @@ html.near-project-pull { overscroll-behavior-y: none; }
 #project-pull.ready .pull-track { fill: currentColor; }
 #project-pull.ready path { stroke: var(--paper); }
 @media (hover: hover) and (pointer: fine) {
+  /* Keep the unfilled track distinct from the arc under the pointer. */
   #project-pull:hover { color: var(--ink); }
-  #project-pull:hover .pull-track { stroke: currentColor; }
 }
 @media (prefers-reduced-motion: no-preference) {
   html:not(.motion-paused) #contact > * { transform: translateY(var(--contact-lift, 0px)); }
   html:not(.motion-paused) #project-pull { transform: translateY(var(--pull-lift, 0px)); }
   html:not(.motion-paused) #project-pull svg { transform: scale(var(--pull-scale, 1)); }
   html:not(.motion-paused) #project-pull path { transition: stroke .1s, transform .24s cubic-bezier(.2,.8,.2,1); }
-  html:not(.motion-paused) .pull-track { transition: fill .12s, stroke .2s; }
+  html:not(.motion-paused) .pull-track { transition: fill .12s; }
   html:not(.motion-paused) #project-pull.ready path { transform: translateY(1px); }
 }
 @media (min-width: 881px) and (max-height: 790px) {
