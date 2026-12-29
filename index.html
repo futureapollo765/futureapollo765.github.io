@@ -54,6 +54,7 @@
   <link rel="stylesheet" href="./selected.css">
   <link rel="stylesheet" href="./studios.css">
   <link rel="stylesheet" href="./sites.css">
+  <link rel="stylesheet" href="./contact.css">
   <link rel="stylesheet" href="./projects.css">
   <link rel="stylesheet" href="./map-surface.css">
   <link rel="stylesheet" href="./language.css">
@@ -222,6 +223,68 @@
                 <img data-alt="portfolioAlt" src="./assets/sites/portfolio.webp" width="1440" height="900" alt="Portfolio home with its silver orbital assembly" loading="lazy" decoding="async">
               </div>
             </a>
+          </div>
+        </div>
+      </section>
+      <section id="contact" aria-labelledby="contact-title" tabindex="-1" hidden>
+        <div class="contact-heading">
+          <h2 id="contact-title" data-i18n="contact">Contact</h2>
+          <div class="contact-art" aria-hidden="true">
+            <i class="cross nw"></i><i class="cross ne"></i><i class="cross sw"></i><i class="cross se"></i>
+            <div class="envelope">
+              <div class="envelope-flap"></div>
+              <div class="envelope-letter">
+                <img src="./assets/studio.svg" alt="" width="38" height="38" loading="lazy">
+                <i></i><i></i><i></i>
+              </div>
+              <div class="envelope-pocket"></div>
+              <div class="envelope-fold"></div>
+            </div>
+          </div>
+        </div>
+        <div class="contact-panel">
+          <form class="contact-form" method="post" novalidate>
+            <div class="contact-field">
+              <input id="contact-name" name="name" type="text" dir="auto" autocomplete="name" maxlength="80" placeholder=" " aria-describedby="contact-name-error" required>
+              <label for="contact-name" data-i18n="contactName">Name</label>
+              <span id="contact-name-error" class="contact-error" data-i18n="contactNameError" hidden>Enter your name or username.</span>
+            </div>
+            <div class="contact-field">
+              <input id="contact-email" name="email" type="email" dir="ltr" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" placeholder=" " aria-describedby="contact-email-error" required>
+              <label for="contact-email" data-i18n="contactEmail">Email</label>
+              <span id="contact-email-error" class="contact-error" data-i18n="contactEmailError" hidden>Enter a valid email address.</span>
+            </div>
+            <div class="contact-field">
+              <input id="contact-subject" name="subject" type="text" dir="auto" maxlength="140" placeholder=" " aria-describedby="contact-subject-error" required>
+              <label for="contact-subject" data-i18n="contactSubject">Subject</label>
+              <span id="contact-subject-error" class="contact-error" data-i18n="contactSubjectError" hidden>Enter a subject.</span>
+            </div>
+            <div class="contact-field contact-body">
+              <textarea id="contact-message" name="message" rows="4" dir="auto" maxlength="4000" placeholder=" " aria-describedby="contact-message-error" required></textarea>
+              <label for="contact-message" data-i18n="contactMessage">Message</label>
+              <span class="contact-count" dir="ltr" aria-hidden="true"></span>
+              <span id="contact-message-error" class="contact-error" data-i18n="contactMessageError" hidden>Write a message.</span>
+            </div>
+            <input type="text" hidden tabindex="-1" name="website" autocomplete="off" aria-hidden="true">
+            <div class="contact-actions">
+              <div class="contact-privacy">
+                <p data-i18n="contactPrivacy">Your message goes to my FutureApollo765 Gmail inbox. I’ll use your email address to reply.</p>
+                <label class="contact-consent" hidden>
+                  <input type="checkbox" name="consent">
+                  <span data-i18n="contactConsent">I agree to share my full submission, including my email, with OpenAI’s ChatGPT for sorting, matching follow-ups and drafting replies. FutureApollo765 sends replies personally.</span>
+                </label>
+              </div>
+              <button type="submit" class="contact-submit">
+                <span data-i18n="contactSend">Send message</span>
+                <svg class="redirect-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg>
+              </button>
+            </div>
+            <p class="contact-status" role="status" aria-atomic="true"></p>
+          </form>
+          <div class="contact-success" hidden>
+            <h3 tabindex="-1" data-i18n="contactSent">Message sent</h3>
+            <p><span data-i18n="contactReceipt">Reference</span> <bdi dir="ltr"></bdi></p>
+            <button type="button" data-i18n="contactAgain">Write another message</button>
           </div>
         </div>
       </section>

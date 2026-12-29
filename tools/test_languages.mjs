@@ -57,3 +57,10 @@ test("static template translation keys are registered", () => {
     }
   }
 });
+
+test("contact delivery, retry and preview states use translated text", () => {
+  const source = readFileSync(new URL("../contact.js", import.meta.url), "utf8");
+  for (const [,key] of source.matchAll(/"(contact[A-Z]\w+)"/g)) {
+    assert.ok(english.messages[key], "contact.js " + key);
+  }
+});

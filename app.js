@@ -3,6 +3,7 @@ import { enterHome, rememberHome, restoreHome } from "./home-motion.js";
 import { mountSelectedWork } from "./selected.js";
 import { mountStudios } from "./studios.js";
 import { mountSites } from "./sites.js";
+import { mountContact } from "./contact.js";
 import { showProjectView, hideProjectView, hasMapPhotoFlight } from "./projects.js";
 import { presentRoute } from "./transition.js";
 import { captureIndexFlight } from "./index-flight.js";
@@ -17,6 +18,7 @@ const content = document.querySelector("#main-content");
 const nav = document.querySelectorAll("[data-nav]");
 const studios = document.getElementById("studios");
 const sites = document.getElementById("sites");
+const contact = document.getElementById("contact");
 const header = document.querySelector(".site-header");
 let currentView;
 let pendingHomeProject = null;
@@ -25,6 +27,7 @@ let pendingMedia = null;
 mountSelectedWork();
 mountStudios(studios);
 mountSites(sites);
+mountContact(contact);
 const restoreStudy = mountStudies();
 const restoreTimeline = mountTimeline();
 const interruptScroll = mountScrollMotion();
@@ -124,12 +127,12 @@ function renderRoute() {
       }
     }
     enterHome();
-    if (["project-studies","project-timeline","selected-work","studios","sites"].includes(page) && !(changed && history.state?.studioHome)) {
+    if (["project-studies","project-timeline","selected-work","studios","sites","contact"].includes(page) && !(changed && history.state?.studioHome)) {
       const section = document.getElementById(page);
-      if (section.hidden) location.replace("#projects");
+      if (section.hidden) location.replace(section === contact ? "#home" : "#projects");
       else requestAnimationFrame(() => {
         if (location.hash !== "#" + page) return;
-        if (section === sites || section === studios) section.focus({ preventScroll: true });
+        if (section === sites || section === studios || section === contact) section.focus({ preventScroll: true });
         section.scrollIntoView({ block: "start" });
       });
     }

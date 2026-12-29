@@ -1,0 +1,253 @@
+#contact {
+  --ease: cubic-bezier(.2, .76, .22, 1);
+  --rule: #656567;
+  display: grid;
+  grid-template-columns: minmax(0, .7fr) minmax(0, 1fr);
+  column-gap: clamp(48px, 7.5vw, 160px);
+  align-content: center;
+  min-height: calc(100svh - var(--header));
+  padding: clamp(56px, 7.5svh, 130px) var(--page-inset);
+  scroll-margin-top: var(--header);
+  background: var(--paper);
+}
+#contact:focus, .contact-success h3:focus { outline: none; }
+.contact-heading { display: flex; flex-direction: column; gap: clamp(36px, 5svh, 88px); }
+#contact-title {
+  margin-inline-start: -.05em;
+  font-size: clamp(56px, 7.4vw, 136px);
+  line-height: 1;
+  font-weight: 510;
+  letter-spacing: -.068em;
+  overflow-wrap: anywhere;
+}
+:lang(ar) #contact-title { line-height: 1.3; letter-spacing: 0; }
+:lang(ru) #contact-title { font-size: clamp(44px, 5.7vw, 104px); }
+
+/* The paper rises when the visitor starts writing and folds away on send. */
+.contact-art {
+  position: relative;
+  flex: 1;
+  min-height: clamp(260px, 23vw, 410px);
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  direction: ltr;
+  user-select: none;
+  pointer-events: none;
+}
+.contact-art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(#ffffff31 .8px, transparent 1px) center / 20px 20px;
+  mask-image: radial-gradient(ellipse, black 35%, transparent 81%);
+}
+.envelope {
+  position: relative;
+  width: min(64%, 35svh);
+  aspect-ratio: 1.55;
+  margin-top: 13%;
+  background: linear-gradient(145deg, #77777a, #212124 55%);
+  border-radius: 3px;
+  transform: rotate(-10deg) skewY(1.5deg);
+  filter: drop-shadow(0 16px 15px #0006);
+}
+.envelope > :where(div) { position: absolute; inset: 0; }
+.envelope-flap {
+  clip-path: polygon(0 0, 100% 0, 50% 72%);
+  transform-origin: 50% 0;
+  transform: perspective(900px) rotateX(180deg);
+  background: linear-gradient(155deg, #d6d6d4, #616164 52%, #313135);
+}
+.envelope-letter {
+  /* Keep the paper tucked behind the folds as the letter rises. */
+  bottom: -17%;
+  margin: 0 6%;
+  padding: 7% 8%;
+  border-radius: 2px;
+  background: linear-gradient(150deg, #f6f6f2 8%, #dbdbd9 49%, #99999b 95%);
+  transform: translateY(-34%);
+  box-shadow: 0 -2px 10px #15151744;
+}
+.envelope-letter img { display: block; width: 14%; height: auto; margin-bottom: 8%; filter: invert(.92); }
+.envelope-letter i { display: block; height: 1px; background: #686866; margin-block: 6%; }
+.envelope-letter i:last-child { width: 56%; }
+.envelope-pocket {
+  clip-path: polygon(0 0, 50% 58%, 100% 0, 100% 100%, 0 100%);
+  background:
+    linear-gradient(90deg, #ffffff26, transparent 52%, #0003),
+    repeating-linear-gradient(116deg, #919194 0 1px, #a9a9ac 1px 2px);
+}
+.envelope-fold {
+  clip-path: polygon(0 100%, 50% 43%, 100% 100%);
+  background: linear-gradient(156deg, #fafafa 24%, #d2d2d2 64%, #969699);
+}
+#contact:focus-within .envelope-letter { transform: translateY(-45%); }
+#contact:is([data-state="sending"], [data-state="sent"]) .envelope-letter { transform: translateY(-8%) scale(.83); }
+#contact:is([data-state="sending"], [data-state="sent"]) .envelope-flap {
+  z-index: 1;
+  transform: perspective(900px) rotateX(0deg);
+  background: linear-gradient(165deg, #ededeb, #a5a5a7);
+}
+#contact[data-state="sent"] .envelope { transform: translateY(-8%) rotate(0deg); }
+
+.contact-panel { min-width: 0; display: grid; }
+.contact-panel > * { grid-area: 1 / 1; min-width: 0; }
+.contact-field {
+  position: relative;
+  padding-block: 30px 12px;
+  margin-block-end: clamp(17px, 2.4svh, 34px);
+  box-shadow: inset 0 -1px var(--rule);
+}
+.contact-field::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+[dir="rtl"] .contact-field::after { transform-origin: right; }
+.contact-field:focus-within::after { transform: scaleX(1); }
+.contact-field label {
+  position: absolute;
+  inset-block-start: 27px;
+  inset-inline-start: 0;
+  color: #d4d4d1;
+  font-size: clamp(22px, 2vw, 34px);
+  font-weight: 480;
+  letter-spacing: -.04em;
+  line-height: 1.3;
+  cursor: text;
+  transform-origin: 0 0;
+}
+[dir="rtl"] .contact-field label { transform-origin: 100% 0; letter-spacing: 0; }
+.contact-field :is(input, textarea):is(:focus, :not(:placeholder-shown)) + label {
+  transform: translateY(-27px) scale(.63);
+  color: var(--muted);
+}
+.contact-field input, .contact-field textarea {
+  display: block;
+  padding: 0;
+  width: 100%;
+  min-height: 35px;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  caret-color: currentColor;
+  font: inherit;
+  font-size: clamp(18px, 1.45vw, 24px);
+  line-height: 1.45;
+  scroll-margin-block: calc(var(--header) + 42px) 48px;
+}
+[dir="rtl"] #contact-email { text-align: right; }
+.contact-field input:-webkit-autofill {
+  -webkit-text-fill-color: var(--ink);
+  box-shadow: 0 0 0 100px var(--paper) inset;
+}
+.contact-body { padding-block-end: 30px; }
+.contact-body textarea { resize: vertical; min-height: 4.4em; max-height: 50svh; overscroll-behavior: contain; }
+.contact-count { position: absolute; inset-inline-end: 0; bottom: 8px; font: 12px/1.2 var(--mono); color: var(--muted); }
+.contact-error {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  margin-top: 4px;
+  padding-inline-start: 10px;
+  border-inline-start: 2px solid;
+}
+.contact-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding-top: 12px;
+}
+.contact-privacy { max-width: 44ch; color: #b4b4b4; font-size: clamp(14px, 1.06vw, 17px); line-height: 1.5; }
+.contact-consent { margin-top: 12px; display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.contact-consent input { margin: 2px 0 0; flex: none; width: 18px; height: 18px; accent-color: var(--ink); }
+.contact-submit {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 26px;
+  padding: 0 20px;
+  min-height: 50px;
+  border: 0;
+  border-radius: 3px;
+  flex: none;
+  cursor: pointer;
+  color: var(--paper);
+  background: var(--ink);
+  font-size: 16px;
+  font-weight: 560;
+}
+.contact-submit:hover { background: #fff; }
+.contact-submit[aria-disabled] { cursor: progress; }
+.contact-submit[aria-disabled] .redirect-icon { visibility: hidden; }
+.contact-submit[aria-disabled]::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 20px;
+  width: 17px;
+  height: 17px;
+  border: 2px solid #10101155;
+  border-block-start-color: currentColor;
+  border-radius: 50%;
+}
+.contact-status { color: var(--ink); min-height: 1.6em; margin-top: 12px; font-size: 15px; }
+#contact[data-state="sent"] .contact-form { visibility: hidden; }
+.contact-success { align-self: center; padding-block: 32px; border-block: 1px solid var(--rule); }
+.contact-success h3 { margin: 0; font-weight: 510; font-size: clamp(36px, 4.5vw, 84px); line-height: 1.12; letter-spacing: -.045em; overflow-wrap: anywhere; }
+.contact-success p { margin-top: 18px; color: var(--muted); }
+.contact-success bdi { font: 14px/1.5 var(--mono); margin-inline-start: 6px; }
+.contact-success button { background: none; color: var(--ink); padding: 0; min-height: 44px; margin-top: 30px; border: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 5px; }
+@media (min-width: 881px) and (max-height: 730px) {
+  #contact { padding-block: 30px 16px; }
+  .contact-field { padding-block: 26px 8px; margin-block-end: 10px; }
+  .contact-body { padding-block-end: 30px; }
+  .contact-body textarea { height: 4.5em; }
+}
+@media (max-width: 880px) {
+  #contact { grid-template-columns: minmax(0,1fr); gap: 28px; padding-block: 54px 36px; }
+  .contact-heading { flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; }
+  .contact-art { flex: none; width: clamp(78px, 22vw, 144px); min-height: 0; aspect-ratio: 1.15; }
+  .contact-art .cross, .contact-art::before { display: none; }
+  .envelope { width: 88%; }
+  .envelope-letter i { margin-block: 5%; }
+  #contact-title { font-size: clamp(42px, 12vw, 78px); }
+  :lang(ru) #contact-title { font-size: clamp(32px, 9.2vw, 70px); }
+}
+@media (max-width: 580px) {
+  #contact { padding-block: 36px 30px; gap: 14px; }
+  .contact-field { margin-block-end: 12px; padding-block: 26px 9px; }
+  .contact-field label { inset-block-start: 26px; }
+  .contact-body { padding-bottom: 28px; }
+  .contact-actions { flex-direction: column; align-items: stretch; gap: 18px; padding-top: 8px; }
+  .contact-privacy { max-width: none; }
+}
+@media (forced-colors: active) {
+  .contact-field { border-bottom: 1px solid; }
+  .contact-field:focus-within { outline: 2px solid Highlight; }
+  .contact-submit { border: 1px solid ButtonText; }
+  .contact-art { visibility: hidden; }
+}
+@keyframes contact-spin { to { transform: rotate(1turn); } }
+@keyframes contact-reveal { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.motion-paused) .contact-field::after { transition: transform .48s var(--ease); }
+  html:not(.motion-paused) .contact-field label { transition: transform .36s var(--ease), color .25s; }
+  html:not(.motion-paused) .contact-submit:is(:hover,:focus-visible) .redirect-icon { transform: translate(2px,-2px); }
+  html:not(.motion-paused) .contact-submit .redirect-icon { transition: transform .3s var(--ease); }
+  html:not(.motion-paused) .contact-submit[aria-disabled]::after { animation: contact-spin .8s linear infinite; }
+  html:not(.motion-paused) .contact-success { animation: contact-reveal .55s var(--ease); }
+  html:not(.motion-paused) .envelope { transition: transform .7s var(--ease); }
+  html:not(.motion-paused) .envelope-letter { transition: transform .55s var(--ease) .18s; }
+  html:not(.motion-paused) .envelope-flap { transition: transform .55s var(--ease), z-index .45s; }
+  html:not(.motion-paused) #contact:is([data-state="sending"],[data-state="sent"]) .envelope-letter { transition-delay: 0s; }
+  html:not(.motion-paused) #contact:is([data-state="sending"],[data-state="sent"]) .envelope-flap { transition-delay: .32s; }
+}

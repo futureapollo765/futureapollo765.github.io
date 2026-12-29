@@ -43,6 +43,10 @@ The sync recognizes `SAtB` as Stone And the Broom and `TheHills` or `Hills` as T
 
 The **Refresh Scratch catalog** [workflow](.github/workflows/refresh-scratch.yml) runs daily at **08:17 UTC** and can be run manually in GitHub Actions. It writes a commit when a catalog or its assets change. A failed studio fetch leaves the last complete studio snapshot in place and allows the project update to continue. Visitors read local files without calling Scratch’s API from their browser.
 
+## Contact
+
+The contact form follows the site gallery on Home. Run `node tools/contact/preview.mjs` and open [the local preview](http://127.0.0.1:8743/#contact) to try it without sending mail. The public form stays hidden until a Google Apps Script web app is configured. See the [delivery and testing guide](tools/contact/README.md).
+
 ## GitHub Pages
 
 The personal site is published at **<https://futureapollo765.github.io/>** from **`futureapollo765/futureapollo765.github.io`**. The repository and website are public. The pre-publication review is recorded in [publication-review.md](design/publication-review.md). Assets use relative URLs, and hash routes support direct links without requiring server routing.
