@@ -48,33 +48,50 @@ export function mountProjectPull(home, contact) {
     if (progress) paint(0);
   }
 
-  function open() {
+  function finishPull() {
     if (progress === 1 && available()) link.click();
     else reset();
   }
 
+  // At the page edge the document doesn't move, so there's no scrollend.
+  // Every wheel sample extends the gesture, even after the ring is full.
+  function awaitWheelRelease() {
+    clearTimeout(timer);
+    timer = setTimeout(finishPull, wheelIdle);
+  }
+
   function wheel(event) {
-    if (touch || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+    if (touch || (!progress && !home.contains(event.target))) return;
     if (event.defaultPrevented || event.buttons || event.ctrlKey || event.metaKey ||
-        event.altKey || event.shiftKey || event.target.closest(fields)) { reset(); return; }
+        event.altKey || event.shiftKey || event.target.closest?.(fields)) { reset(); return; }
+    if (event.deltaY < 0) {
+      lastWheel = 0;
+      reset();
+      return;
+    }
+    if (!event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
+      if (progress) awaitWheelRelease();
+      return;
+    }
 
     const now = performance.now();
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? root.clientHeight : 1;
     const delta = event.deltaY * unit;
     // Trackpad momentum gets rounded into repeated deltas near the end.
     // Keep ignoring that tail until fresh input accelerates or pauses.
-    if (now - lastWheel >= 120 || delta <= 0 || delta > lastDelta + 1) slowing = false;
+    if (now - lastWheel >= 120 || delta > lastDelta + 1) slowing = false;
     else if (delta < lastDelta) slowing = true;
     lastWheel = now;
     lastDelta = delta;
-    if (delta < 0 || !available()) { reset(); return; }
+    if (!available()) { reset(); return; }
     if (event.cancelable) event.preventDefault();
-    if ((!progress && slowing) || progress === 1) return;
+    if (!progress && slowing) return;
 
-    clearTimeout(timer);
-    home.classList.add("pull-wheel");
-    paint(progress + Math.min(120, delta) / wheelDistance);
-    timer = progress === 1 ? setTimeout(open, 180) : setTimeout(reset, wheelIdle);
+    if (progress < 1) {
+      home.classList.add("pull-wheel");
+      paint(progress + Math.min(120, delta) / wheelDistance);
+    }
+    awaitWheelRelease();
   }
 
   function start(event) {
@@ -107,7 +124,7 @@ export function mountProjectPull(home, contact) {
     if (!touch?.dragging) { reset(); return; }
     if (event.cancelable) event.preventDefault(); // A short pull on the link isn't a tap.
     touch = null;
-    if (progress === 1 && !event.touches.length) open();
+    if (!event.touches.length) finishPull();
     else reset();
   }
 
@@ -127,7 +144,8 @@ export function mountProjectPull(home, contact) {
     const signal = listeners.signal;
     const active = { passive:false, signal };
     const passive = { passive:true, signal };
-    home.addEventListener("wheel", wheel, active);
+    // A pointer can cross the sticky header during a two-finger scroll.
+    document.addEventListener("wheel", wheel, active);
     home.addEventListener("touchstart", start, passive);
     home.addEventListener("touchmove", move, active);
     home.addEventListener("touchend", release, active);

@@ -4,7 +4,7 @@ import { mountSelectedWork } from "./selected.js";
 import { mountStudios } from "./studios.js";
 import { mountSites } from "./sites.js";
 import { mountContact } from "./contact.js?v=3";
-import { mountProjectPull } from "./project-pull.js";
+import { mountProjectPull } from "./project-pull.js?v=2";
 import { showProjectView, hideProjectView, hasMapPhotoFlight } from "./projects.js";
 import { presentRoute } from "./transition.js?v=2";
 import { captureIndexFlight } from "./index-flight.js";
