@@ -8,6 +8,8 @@ Run `node tools/contact/preview.mjs` from the repository root and visit [Contact
 
 Run `node --test tools/test_*.mjs` to check translations and exercise the real handler against simulated Google services. The tests retain state between requests to cover retries, expiry, rate limits and outages.
 
+For a phone check, type a draft, open Projects, then go Back. The draft should remain in place. Rotate with the message field focused and try a short landscape viewport with the keyboard open. The active field, the first invalid field on submit and the confirmation after a successful preview should each stay below the header. Tap **Write another message** and check that the empty name field is visible.
+
 ## Set up delivery
 
 1. Under the dedicated portfolio account, create a private standalone [Apps Script project](https://script.google.com/). Replace the default function with [Code.gs](Code.gs) and save it. Keep the V8 runtime enabled.

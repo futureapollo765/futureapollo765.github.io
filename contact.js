@@ -1,5 +1,6 @@
 import { t, numberLabel } from "./language.js";
 import { endpoint, offerScreening } from "./contact-config.js";
+import { onLayoutResize } from "./scroll-motion.js";
 
 const problems = {
   invalid: "contactInvalid",
@@ -54,6 +55,39 @@ export function mountContact(section) {
   let lastAttempt;
   let error;
 
+  // A phone's keyboard can reduce the visible area without changing the layout
+  // viewport. Align only clipped controls, after Home restores its scroll anchor.
+  const header = document.querySelector(".site-header");
+  const viewport = window.visualViewport;
+  function reveal(node) {
+    const rect = node.getBoundingClientRect();
+    if (!rect.height) return;
+    const offset = viewport?.offsetTop || 0;
+    const top = offset + header.offsetHeight + 8;
+    const bottom = offset + (viewport?.height || innerHeight) - 8;
+    if (rect.top >= top && rect.bottom <= bottom) return;
+    const inset = Math.max(0, (bottom - top - rect.height) / 2);
+    window.scrollBy({top:rect.top - top - inset, behavior:"instant"});
+  }
+  function focusField(field) {
+    field.focus({preventScroll:true});
+    reveal(field.parentElement);
+  }
+  function resized() {
+    const field = document.activeElement;
+    if (!fields.includes(field)) return;
+    requestAnimationFrame(() => {
+      if (field === document.activeElement && section.getBoundingClientRect().top < innerHeight) {
+        reveal(field.parentElement);
+      }
+    });
+  }
+  onLayoutResize(resized);
+  viewport?.addEventListener("resize", () => {
+    // Ignore the address bar appearing during an ordinary swipe or pinch zoom.
+    if (viewport.scale === 1 && innerHeight - viewport.height > 120) resized();
+  });
+
   function update() {
     counter.textContent = "\u2066" + numberLabel(message.value.length) + "\u2069 / \u2066" + numberLabel(message.maxLength) + "\u2069";
     action.textContent = t(sending ? "contactSending" : error ? "contactRetry" : "contactSend");
@@ -105,7 +139,7 @@ export function mountContact(section) {
     if (sending || section.dataset.state === "sent") return;
     const invalid = fields.filter(field => !check(field));
     if (invalid.length) {
-      invalid[0].focus();
+      focusField(invalid[0]);
       return;
     }
 
@@ -134,31 +168,32 @@ export function mountContact(section) {
     consent.disabled = !offerScreening;
     button.removeAttribute("aria-disabled");
     form.removeAttribute("aria-busy");
+    // Safari doesn't necessarily focus a tapped button. Keep the receipt in
+    // view there too, without pulling a visitor back from another section.
+    const trigger = (fields.includes(document.activeElement) ? document.activeElement : button).getBoundingClientRect();
+    const stillHere = trigger.bottom > header.offsetHeight && trigger.top < innerHeight;
     if (result.status === "accepted") {
-      const hadFocus = form.contains(document.activeElement);
       lastAttempt = undefined;
       form.reset();
       section.dataset.state = "sent";
       success.querySelector("bdi").textContent = result.receipt;
       success.hidden = false;
-      if (hadFocus) {
-        const heading = success.querySelector("h3");
-        heading.focus({preventScroll:true});
-        if (heading.getBoundingClientRect().top < document.querySelector(".site-header").offsetHeight) {
-          heading.scrollIntoView({block:"center"});
-        }
+      if (stillHere) {
+        success.querySelector("h3").focus({preventScroll:true});
+        reveal(success);
       }
     } else {
       section.dataset.state = "error";
       error = problems[result.status];
     }
     update();
+    if (stillHere && error) reveal(status);
   });
 
   success.querySelector("button").addEventListener("click", () => {
     success.hidden = true;
     section.dataset.state = "ready";
-    fields[0].focus();
+    focusField(fields[0]);
   });
   update();
   section.hidden = false;
