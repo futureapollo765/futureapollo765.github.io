@@ -113,7 +113,6 @@ export default {
     contactEmailError: "أدخل عنوان بريد إلكتروني صالحًا.",
     contactSubjectError: "اكتب موضوع الرسالة.",
     contactMessageError: "اكتب رسالتك.",
-    contactPrivacy: "تصل رسالتك إلى صندوق بريد FutureApollo765 على Gmail. سأستخدم عنوان بريدك الإلكتروني للرد عليك.",
     contactConsent: "أوافق على مشاركة جميع بيانات النموذج، بما فيها بريدي الإلكتروني، مع ChatGPT من OpenAI لفرز الرسائل وربط المراسلات وإعداد مسودات الردود. يرسل FutureApollo765 الردود بنفسه.",
     contactSend: "إرسال الرسالة",
     contactSending: "جارٍ الإرسال…",

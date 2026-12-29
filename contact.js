@@ -117,12 +117,12 @@ export function mountContact(section) {
   }
 
   for (const field of fields) field.removeAttribute("aria-describedby");
+  const privacy = form.querySelector(".contact-privacy");
+  privacy.hidden = !local && !offerScreening;
   consent.closest("label").hidden = !offerScreening;
   consent.disabled = !offerScreening;
   if (local) {
-    const note = form.querySelector(".contact-privacy p");
-    note.dataset.i18n = "contactPreview";
-    note.textContent = t("contactPreview");
+    privacy.querySelector("p").hidden = false;
     const heading = success.querySelector("h3");
     heading.dataset.i18n = "contactPreviewSent";
     heading.textContent = t("contactPreviewSent");

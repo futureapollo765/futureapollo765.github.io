@@ -109,7 +109,6 @@ export default {
     contactEmailError: "Escribe una dirección de correo válida.",
     contactSubjectError: "Escribe un asunto.",
     contactMessageError: "Escribe un mensaje.",
-    contactPrivacy: "Tu mensaje llega a mi cuenta de Gmail de FutureApollo765. Usaré tu correo para responderte.",
     contactConsent: "Acepto compartir todo el formulario, incluido mi correo, con ChatGPT de OpenAI para clasificar mensajes, relacionar conversaciones y redactar respuestas. FutureApollo765 envía cada respuesta personalmente.",
     contactSend: "Enviar mensaje",
     contactSending: "Enviando…",

@@ -3,7 +3,7 @@ import { enterHome, rememberHome, restoreHome } from "./home-motion.js";
 import { mountSelectedWork } from "./selected.js";
 import { mountStudios } from "./studios.js";
 import { mountSites } from "./sites.js";
-import { mountContact } from "./contact.js?v=2";
+import { mountContact } from "./contact.js?v=3";
 import { showProjectView, hideProjectView, hasMapPhotoFlight } from "./projects.js";
 import { presentRoute } from "./transition.js";
 import { captureIndexFlight } from "./index-flight.js";

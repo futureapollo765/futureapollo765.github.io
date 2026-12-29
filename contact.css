@@ -166,8 +166,8 @@
   gap: 24px;
   padding-top: 12px;
 }
-.contact-privacy { max-width: 44ch; color: #b4b4b4; font-size: clamp(14px, 1.06vw, 17px); line-height: 1.5; }
-.contact-consent { margin-top: 12px; display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.contact-privacy { display: grid; gap: 12px; max-width: 44ch; color: #b4b4b4; font-size: clamp(14px, 1.06vw, 17px); line-height: 1.5; }
+.contact-consent { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
 .contact-consent input { margin: 2px 0 0; flex: none; width: 18px; height: 18px; accent-color: var(--ink); }
 .contact-submit {
   position: relative;
@@ -221,6 +221,9 @@
   .envelope-letter i { margin-block: 5%; }
   #contact-title { font-size: clamp(42px, 12vw, 78px); }
   :lang(ru) #contact-title { font-size: clamp(32px, 9.2vw, 70px); }
+}
+@media (min-width: 581px) {
+  .contact-submit { margin-inline-start: auto; }
 }
 @media (max-width: 580px) {
   #contact { padding-block: 36px 30px; gap: 14px; }

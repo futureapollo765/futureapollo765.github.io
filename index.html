@@ -54,14 +54,14 @@
   <link rel="stylesheet" href="./selected.css">
   <link rel="stylesheet" href="./studios.css">
   <link rel="stylesheet" href="./sites.css">
-  <link rel="stylesheet" href="./contact.css?v=2">
+  <link rel="stylesheet" href="./contact.css?v=3">
   <link rel="stylesheet" href="./projects.css">
   <link rel="stylesheet" href="./map-surface.css">
   <link rel="stylesheet" href="./language.css?v=2">
   <link rel="stylesheet" href="./loader.css" onerror="window.studioBoot.cancel()">
   <link rel="stylesheet" href="./transition.css" onerror="window.studioBoot.cancel()">
   <script type="module" src="./loader.js" onerror="window.studioBoot.cancel()"></script>
-  <script type="module" src="./app.js?v=2" onerror="window.studioBoot.cancel()"></script>
+  <script type="module" src="./app.js?v=3" onerror="window.studioBoot.cancel()"></script>
   <script type="module" src="./orbit.js"></script>
 </head>
 <body>
@@ -268,8 +268,8 @@
             </div>
             <input type="text" hidden tabindex="-1" name="website" autocomplete="off" aria-hidden="true">
             <div class="contact-actions">
-              <div class="contact-privacy">
-                <p data-i18n="contactPrivacy">Your message goes to my FutureApollo765 Gmail inbox. I’ll use your email address to reply.</p>
+              <div class="contact-privacy" hidden>
+                <p data-i18n="contactPreview" hidden>Local preview. No email will be sent.</p>
                 <label class="contact-consent" hidden>
                   <input type="checkbox" name="consent">
                   <span data-i18n="contactConsent">I agree to share my full submission, including my email, with OpenAI’s ChatGPT for sorting, matching follow-ups and drafting replies. FutureApollo765 sends replies personally.</span>

@@ -108,7 +108,6 @@ export default {
     contactEmailError: "请输入有效的电子邮箱地址。",
     contactSubjectError: "请输入主题。",
     contactMessageError: "请输入留言内容。",
-    contactPrivacy: "你的留言将发送到我的 FutureApollo765 Gmail 收件箱。我会通过你填写的邮箱地址回复。",
     contactConsent: "我同意将本次提交的全部内容（包括邮箱地址）分享给 OpenAI 的 ChatGPT，用于分类、关联后续来信和起草回复。所有回复均由 FutureApollo765 亲自发送。",
     contactSend: "发送留言",
     contactSending: "正在发送…",

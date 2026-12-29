@@ -111,7 +111,6 @@ export default {
     contactEmailError: "Укажите действительный адрес электронной почты.",
     contactSubjectError: "Укажите тему.",
     contactMessageError: "Напишите сообщение.",
-    contactPrivacy: "Ваше сообщение поступит в мой почтовый ящик FutureApollo765 в Gmail. Я отвечу на указанный вами адрес.",
     contactConsent: "Я разрешаю передать все данные формы, включая адрес почты, в ChatGPT от OpenAI для сортировки сообщений, объединения переписки и подготовки ответов. FutureApollo765 отправляет ответы лично.",
     contactSend: "Отправить",
     contactSending: "Отправка…",
