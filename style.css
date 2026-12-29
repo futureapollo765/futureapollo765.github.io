@@ -260,25 +260,28 @@ button { font: inherit; }
   .header-actions, .main-nav { gap: 10px; }
   .main-nav a, .profile-link { gap: 5px; font-size: 13px; }
 }
-@media (max-width: 515px) {
+@media (max-width: 540px) {
   .header-inner { gap: 6px; }
   .main-nav { gap: 10px; }
   .main-nav a { gap: 4px; }
   .brand { gap: 7px; font-size: 14px; }
   .brand img { width: 20px; height: 20px; }
 }
-@media (max-width: 459px) {
-  .header-inner { grid-template-columns: 1fr auto 1fr; }
+@media (max-width: 480px) {
   .brand > span { display: none; }
 }
-@media (max-width: 349px) {
-  .header-inner { padding-inline: 10px; gap: 4px; }
-  .main-nav { gap: 5px; }
-  .main-nav a { gap: 3px; }
+/* Keep all three labels and their full tap height on compact phones. */
+@media (max-width: 370px) {
+  .main-nav { gap: 9px; }
+  .main-nav a { position: relative; }
+  .main-nav a::before { position: absolute; bottom: 3px; left: calc(50% - 2.5px); }
 }
-@media (max-width: 299px) {
-  .header-inner { grid-template-columns: auto 1fr auto; }
-  .main-nav { justify-content: center; }
+@media (max-width: 349px) {
+  .header-inner { padding-inline: 10px; }
+}
+@media (max-width: 319px) {
+  .header-inner { padding-inline: 6px; }
+  .main-nav { gap: 6px; }
   .main-nav a { font-size: 12px; }
 }
 @media (max-height: 700px) {

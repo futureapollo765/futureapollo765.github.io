@@ -3,7 +3,7 @@ import { enterHome, rememberHome, restoreHome } from "./home-motion.js";
 import { mountSelectedWork } from "./selected.js";
 import { mountStudios } from "./studios.js";
 import { mountSites } from "./sites.js";
-import { mountContact } from "./contact.js";
+import { mountContact } from "./contact.js?v=2";
 import { showProjectView, hideProjectView, hasMapPhotoFlight } from "./projects.js";
 import { presentRoute } from "./transition.js";
 import { captureIndexFlight } from "./index-flight.js";
@@ -21,6 +21,7 @@ const sites = document.getElementById("sites");
 const contact = document.getElementById("contact");
 const header = document.querySelector(".site-header");
 let currentView;
+let activeTab;
 let pendingHomeProject = null;
 let pendingMedia = null;
 
@@ -28,6 +29,7 @@ mountSelectedWork();
 mountStudios(studios);
 mountSites(sites);
 mountContact(contact);
+if (!contact.hidden) document.querySelector('[data-nav="contact"]')?.removeAttribute("hidden");
 const restoreStudy = mountStudies();
 const restoreTimeline = mountTimeline();
 const interruptScroll = mountScrollMotion();
@@ -55,6 +57,10 @@ function rememberPosition() {
   if (home.hidden || innerWidth !== viewportWidth || layoutHeight() !== viewportHeight || scrollY === restoredY) return;
   restoredY = undefined;
   const edge = header.offsetHeight;
+  // Contact is part of Home. Follow the visible section without rewriting
+  // the URL or adding history entries during an ordinary swipe.
+  const inContact = !contact.hidden && contact.getBoundingClientRect().top <= (innerHeight + edge) / 2;
+  setActiveTab(inContact ? "contact" : "home");
   const section = sections.find(({ node }) => !node.hidden && node.getBoundingClientRect().top <= edge + 1);
   if (!section) return;
   const { top, travel, body } = sectionSize(section);
@@ -82,7 +88,17 @@ function restorePosition() {
 onLayoutResize(restorePosition);
 
 function updateTitle() {
-  document.title = "FutureApollo765 — " + t(currentView || "home");
+  document.title = "FutureApollo765 — " + t(activeTab || "home");
+}
+
+function setActiveTab(tab) {
+  if (tab === activeTab) return;
+  activeTab = tab;
+  nav.forEach(link => {
+    if (link.dataset.nav === tab) link.setAttribute("aria-current", tab === "contact" ? "location" : "page");
+    else link.removeAttribute("aria-current");
+  });
+  updateTitle();
 }
 mountLanguagePicker(() => {
   interruptScroll();
@@ -105,12 +121,7 @@ function renderRoute() {
 
   home.hidden = view !== "home";
   gallery.hidden = view !== "projects";
-  nav.forEach(link => {
-    if (link.dataset.nav === view) link.setAttribute("aria-current", "page");
-    else link.removeAttribute("aria-current");
-  });
-
-  updateTitle();
+  setActiveTab(page === "contact" && !contact.hidden ? "contact" : view);
   if (changed && view === "projects") window.scrollTo(0, 0);
   if (fromOtherView) content.focus({ preventScroll: true });
   if (view === "projects") showProjectView(id, action === "play");

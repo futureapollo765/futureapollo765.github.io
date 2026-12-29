@@ -62,6 +62,10 @@ html:lang(ar) :is(.tl-link time, .tl-years button, .tl-kind) { font-family: inhe
 @media (max-width: 370px), (min-width: 681px) and (max-width: 740px) {
   .language-picker span { display: none; }
 }
+@media (max-width: 319px) {
+  .header-inner { gap: 4px; }
+  .language-picker { min-width: 32px; }
+}
 @media (max-width: 680px) {
   .site-copy h3 { overflow-wrap: anywhere; }
   .projects-map-heading h1 { font-size: clamp(27px, 8.2vw, 36px); }

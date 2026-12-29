@@ -18,7 +18,7 @@ For a phone check, type a draft, open Projects, then go Back. The draft should r
 4. Check a signed-out empty POST first. An `invalid` response confirms that the handler is reachable without sending mail. In a private preview, submit a controlled test with permission. Confirm the browser follows the [Google redirect](https://developers.google.com/apps-script/guides/content) and shows the same reference as the email. Verify delivery in the inbox. Check the From name, signature and recipient before replying from the portfolio account. A visitor's address is unverified.
 5. Put only the verified public URL into `endpoint` in [contact-config.js](../../contact-config.js). Publish the site and check `#contact` while signed out. For subsequent server changes, update the existing deployment to a new version. Saving the source alone does not change the live version.
 
-To hide the form, clear `endpoint` and republish. To stop incoming requests at the server, archive the deployment or clear `CONTACT_TO`. A public URL can be called outside the portfolio.
+To hide the form and its header link, clear `endpoint` and republish. When changing the public configuration, bump the version in the module URLs along the import chain from `index.html` through `app.js` and `contact.js` to `contact-config.js`. This keeps returning visitors who load the new HTML from reusing an older configuration. To stop incoming requests at the server, archive the deployment or clear `CONTACT_TO`. A public URL can be called outside the portfolio.
 
 ## Retries and privacy
 

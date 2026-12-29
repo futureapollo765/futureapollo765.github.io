@@ -1,5 +1,5 @@
 import { t, numberLabel } from "./language.js";
-import { endpoint, offerScreening } from "./contact-config.js";
+import { endpoint, offerScreening } from "./contact-config.js?v=2";
 import { onLayoutResize } from "./scroll-motion.js";
 
 const problems = {
