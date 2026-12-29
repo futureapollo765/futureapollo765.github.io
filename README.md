@@ -45,7 +45,7 @@ The **Refresh Scratch catalog** [workflow](.github/workflows/refresh-scratch.yml
 
 ## Contact
 
-The contact form follows the site gallery on Home. Run `node tools/contact/preview.mjs` and open [the local preview](http://127.0.0.1:8743/#contact) to try it without sending mail. The public form stays hidden until a Google Apps Script web app is configured. See the [delivery and testing guide](tools/contact/README.md).
+The [contact form](https://futureapollo765.github.io/#contact) follows the site gallery on Home. Each successful submission shows a reference that matches the message in the portfolio inbox. To test without sending email, run `node tools/contact/preview.mjs` and open [the local preview](http://127.0.0.1:8743/#contact). A regular static server uses the live endpoint. See the [delivery and testing guide](tools/contact/README.md).
 
 ## GitHub Pages
 
