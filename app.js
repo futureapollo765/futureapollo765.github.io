@@ -4,8 +4,9 @@ import { mountSelectedWork } from "./selected.js";
 import { mountStudios } from "./studios.js";
 import { mountSites } from "./sites.js";
 import { mountContact } from "./contact.js?v=3";
+import { mountProjectPull } from "./project-pull.js";
 import { showProjectView, hideProjectView, hasMapPhotoFlight } from "./projects.js";
-import { presentRoute } from "./transition.js";
+import { presentRoute } from "./transition.js?v=2";
 import { captureIndexFlight } from "./index-flight.js";
 import { findProject, latestProject } from "./project-data.js";
 import { mountStudies } from "./studies.js";
@@ -33,6 +34,7 @@ if (!contact.hidden) document.querySelector('[data-nav="contact"]')?.removeAttri
 const restoreStudy = mountStudies();
 const restoreTimeline = mountTimeline();
 const interruptScroll = mountScrollMotion();
+mountProjectPull(home, contact);
 
 // A change in zoom or orientation can add thousands of pixels to the
 // pinned sequences above the reader. Remember the section under the header,
@@ -108,7 +110,7 @@ mountLanguagePicker(() => {
   restorePosition();
 });
 
-function renderRoute() {
+function renderRoute(fromTab) {
   const [page, id, action] = location.hash.slice(1).split("/");
   const view = page === "projects" ? "projects" : "home";
   const changed = currentView !== view;
@@ -123,12 +125,12 @@ function renderRoute() {
   gallery.hidden = view !== "projects";
   setActiveTab(page === "contact" && !contact.hidden ? "contact" : view);
   if (changed && view === "projects") window.scrollTo(0, 0);
-  if (fromOtherView) content.focus({ preventScroll: true });
+  if (fromOtherView || fromTab) content.focus({ preventScroll: true });
   if (view === "projects") showProjectView(id, action === "play");
   else {
     hideProjectView();
-    if (changed) {
-      const state = history.state?.studioHome;
+    const state = changed && !fromTab ? history.state?.studioHome : null;
+    if (changed || (fromTab && page === "home")) {
       restoreHome(state);
       restoreStudy?.();
       restoreTimeline?.();
@@ -138,13 +140,13 @@ function renderRoute() {
       }
     }
     enterHome();
-    if (["project-studies","project-timeline","selected-work","studios","sites","contact"].includes(page) && !(changed && history.state?.studioHome)) {
+    if (["project-studies","project-timeline","selected-work","studios","sites","contact"].includes(page) && !state) {
       const section = document.getElementById(page);
       if (section.hidden) location.replace(section === contact ? "#home" : "#projects");
       else requestAnimationFrame(() => {
         if (location.hash !== "#" + page) return;
         if (section === sites || section === studios || section === contact) section.focus({ preventScroll: true });
-        section.scrollIntoView({ block: "start" });
+        section.scrollIntoView({ block: "start", behavior: "instant" });
       });
     }
   }
@@ -167,7 +169,17 @@ document.querySelector(".skip-link").addEventListener("click", event => {
   event.preventDefault();
   content.focus();
 });
-for (const link of document.querySelectorAll("[href='#home']")) {
+// A native #contact navigation scrolls to the fragment before hashchange.
+// Change the address now, but move the page only when the wipe is opaque.
+header.addEventListener("click", event => {
+  const link = event.target.closest("a[data-nav], a.brand");
+  if (!link || event.defaultPrevented || event.button !== 0 ||
+      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  if (location.hash !== link.hash) history.pushState(null, "", link.hash);
+  navigate(true);
+});
+for (const link of sites.querySelectorAll("[href='#home']")) {
   link.addEventListener("click", event => {
     if (currentView === "home" && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
       // A native hash change would cancel the return glide immediately.
@@ -175,11 +187,11 @@ for (const link of document.querySelectorAll("[href='#home']")) {
       event.preventDefault();
       if (location.hash !== link.hash) history.pushState(null, "", link.hash);
       restoreHome(null, true);
-      if (sites.contains(link)) content.focus({ preventScroll: true });
+      content.focus({ preventScroll: true });
     }
   });
 }
-function navigate() {
+function navigate(fromTab = false) {
   interruptScroll?.();
   const [page, id] = location.hash.slice(1).split("/");
   if (currentView === "home" && page === "projects" && Number(id) === pendingHomeProject) {
@@ -191,9 +203,13 @@ function navigate() {
     const project = latestProject(findProject(id));
     viewKey = project ? "project/" + project.id : "projects";
   }
-  const unfold = captureIndexFlight(viewKey);
-  presentRoute(viewKey, () => { renderRoute(); unfold?.(); }, Boolean(unfold) || hasMapPhotoFlight(viewKey));
+  const unfold = !fromTab && captureIndexFlight(viewKey);
+  const sharedPhoto = !fromTab && (Boolean(unfold) || hasMapPhotoFlight(viewKey));
+  presentRoute(viewKey, () => {
+    renderRoute(fromTab);
+    if (unfold) unfold();
+  }, { fromTab, sharedPhoto });
 }
 
-window.addEventListener("hashchange", navigate);
+window.addEventListener("hashchange", () => navigate());
 navigate();

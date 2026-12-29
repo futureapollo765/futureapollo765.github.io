@@ -44,6 +44,14 @@ function clearCover() {
   phase = "idle";
 }
 
+// The last few samples of a swipe must not scroll the new page or pan
+// the map while it's still behind the logo. Leave pinch zoom available.
+function holdScroll(event) {
+  if (event.ctrlKey || event.metaKey || event.touches?.length > 1) return;
+  if (event.cancelable) event.preventDefault();
+  event.stopPropagation();
+}
+
 function createCover(start = covered) {
   let cover = run?.cover, logo = run?.logo, angle = -90;
   if (run) {
@@ -68,6 +76,9 @@ function createCover(start = covered) {
   logo.style.transform = `rotate(${angle}deg)`;
   cover.style.clipPath = start;
   const owner = run = { cover, logo, angle, events:new AbortController(), clip:null, turn:null };
+  for (const type of ["wheel", "touchmove"]) {
+    window.addEventListener(type, holdScroll, { capture:true, passive:false, signal:owner.events.signal });
+  }
   front(owner);
   return owner;
 }
@@ -194,7 +205,7 @@ async function hold(owner) {
 }
 
 /** Keep one latest request; shared photographs and modal-only changes stay immediate. */
-export function presentRoute(key, render, sharedPhoto = false) {
+export function presentRoute(key, render, { fromTab, sharedPhoto } = {}) {
   const request = {key, render, hash:location.hash};
   if (!allowsMotion()) { settle(request); return; }
 
@@ -218,7 +229,8 @@ export function presentRoute(key, render, sharedPhoto = false) {
     return;
   }
 
-  if (key === paintedKey || sharedPhoto) { settle(request); return; }
+  // Home and Contact occupy one document but a tab can traverse all of it.
+  if ((!fromTab && key === paintedKey) || sharedPhoto) { settle(request); return; }
   pending = request;
   if (phase === "covering" || phase === "holding") return;
   const start = run ? getComputedStyle(run.cover).clipPath : below;
