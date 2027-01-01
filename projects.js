@@ -1,6 +1,7 @@
 import { t, translate, versionCount, numberLabel } from "./language.js";
 import { projects, findProject, latestProject } from "./project-data.js";
-import { addVersionBadge, updateVersionPicker } from "./project-versions.js";
+import { addVersionBadge, updateVersionPicker } from "./project-versions.js?v=2";
+import { openProjectStack } from "./project-stack.js";
 import { mountMapSurface } from "./map-surface.js";
 import { redirectIcon } from "./icons.js";
 
@@ -38,7 +39,7 @@ const spread = (id) => Math.imul(id ^ (id >>> 16), 2654435761) >>> 0;
 const mapProjects = [...studioPicks, ...otherProjects.sort((a, b) => spread(a.id) - spread(b.id))];
 const camera = { x: projects.length > 1 ? 1.5 : 0, y: projects.length > 1 ? 1.55 : 0, zoom: 1 };
 
-let mapView, viewport, tileLayer, picker, mapStatus;
+let mapView, viewport, tileLayer, picker, mapStatus, stack;
 let detail, detailImage, detailTitle, playLink, sourceLink;
 let dialog, playerFrame, pendingPlayer, pendingDetail;
 let detailsRequest;
@@ -86,7 +87,7 @@ export function hasMapPhotoFlight(nextViewKey) {
   if (!nextViewKey.startsWith("project/") || mapView.hidden || focusedProject) return false;
   const project = byId.get(Number(nextViewKey.slice("project/".length)));
   if (!project) return false;
-  if (pendingDetail === project.id && entryBounds?.width) return true;
+  if (pendingDetail === project.id && (stack || entryBounds?.width)) return true;
   return history.state?.studioMapFrom === project.id && Boolean(visibleProjectTile(project));
 }
 
@@ -117,10 +118,10 @@ function mount() {
     <div class="projects-map-view">
       <div class="projects-map-heading">
         <h1 id="projects-title"><span data-i18n="projects"></span> <span class="projects-total"></span></h1>
-        <label class="projects-picker">
-          <select data-label="find"><option value="" data-i18n="find"></option></select>
+        <button type="button" class="projects-picker" aria-haspopup="dialog" aria-expanded="false">
+          <span data-i18n="find"></span>
           ${redirectIcon}
-        </label>
+        </button>
       </div>
       <div class="projects-map" tabindex="0" role="region" data-label="projectMap" aria-describedby="projects-map-help">
         <div class="projects-map-tiles"></div>
@@ -156,7 +157,7 @@ function mount() {
   mapView = root.querySelector(".projects-map-view");
   viewport = root.querySelector(".projects-map");
   tileLayer = root.querySelector(".projects-map-tiles");
-  picker = root.querySelector(".projects-picker select");
+  picker = root.querySelector(".projects-picker");
   mapStatus = root.querySelector(".projects-map-status");
   zoomLabel = root.querySelector(".projects-zoom-label");
   zoomOut = root.querySelector('[data-zoom="out"]');
@@ -173,17 +174,11 @@ function mount() {
 
   function updateMapLabels() {
     root.querySelector(".projects-total").textContent = numberLabel(projects.length);
-    const selected = picker.value;
-    picker.replaceChildren(picker.firstElementChild);
-    for (const project of projects) {
-      const versions = project.group ? " · " + versionCount(project.group.versions.length) : "";
-      picker.add(new Option(project.title + versions, String(project.id)));
-    }
-    picker.value = selected;
     for (const tile of tiles.values()) {
       labelTile(tile, findProject(tile.hash.slice("#projects/".length)));
     }
-    if (focusedProject) updateVersionPicker(detailTitle.parentElement, focusedProject, switchVersion);
+    if (focusedProject) updateVersionPicker(detailTitle.parentElement, focusedProject, openVersions);
+    if (dialog?.open) updateVersionPicker(dialog.querySelector(".projects-player-footer"), focusedProject, openVersions);
     mapStatus.textContent = "";
     queueRender();
   }
@@ -203,16 +198,7 @@ function mount() {
   updateMapLabels();
   window.addEventListener("studio-language", updateMapLabels);
   if (projects.length > 1) surface = mountMapSurface(viewport);
-  picker.addEventListener("change", () => {
-    const index = projects.findIndex((p) => String(p.id) === picker.value);
-    if (index < 0) return;
-    const tile = visibleProjectTile(projects[index]);
-    if (tile) rememberThumbnail(tile);
-    else centerOn(mapProjects.indexOf(projects[index]));
-    pendingDetail = projects[index].id;
-    location.hash = routeFor(projects[index]);
-    picker.selectedIndex = 0;
-  });
+  picker.addEventListener("click", openFinder);
   root.querySelector(".projects-back").addEventListener("click", (event) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
@@ -260,6 +246,7 @@ function mount() {
   viewport.addEventListener("click", clickTile);
   viewport.addEventListener("keydown", mapKey);
   document.addEventListener("keydown", (event) => {
+    if (stack || event.defaultPrevented) return;
     if (!root.hidden && !mapView.hidden && (event.target === document.body || event.target.id === "main-content")) {
       mapKey(event);
     }
@@ -825,6 +812,42 @@ function backToMap() {
   else location.replace("#projects");
 }
 
+function openFinder() {
+  if (stack || !projects.length) return;
+  stopCoasting();
+  cancelDrag();
+  clearLook();
+  renderMap();
+  stack = openProjectStack({
+    trigger: picker, origin: viewport.querySelector("[data-nearest] img") || picker,
+    items: projects, current: centeredProject, canMove,
+    choose(project) {
+      const tile = visibleProjectTile(project);
+      entryCell = tile?.dataset.cell;
+      if (!tile) centerOn(mapProjects.indexOf(project));
+      // The stack already holds the chosen cover. Let the normal hash route
+      // lay out its destination before landing it, without a second flight.
+      pendingDetail = project.id;
+      location.hash = routeFor(project);
+    },
+    closed() { stack = null; },
+  });
+}
+
+function openVersions(trigger) {
+  if (stack || !focusedProject?.group) return;
+  const origin = dialog?.open ? dialog.querySelector(".projects-player-stage") : detailImage;
+  stack = openProjectStack({
+    trigger, origin, versions: true, canMove, current: focusedProject,
+    items: focusedProject.group.versions.map(({ id }) => findProject(id)),
+    choose(project) {
+      switchVersion(project);
+      stack.land(origin);
+    },
+    closed() { stack = null; },
+  });
+}
+
 function minimizeDetail() {
   if (!focusedProject || dialog?.open || minimizing) return;
   minimizing = true;
@@ -961,7 +984,7 @@ function renderPlayerVersion(project) {
   const footer = dialog.querySelector(".projects-player-footer");
   dialog.querySelector("strong").textContent = project.title;
   footer.querySelector("a").href = project.url;
-  updateVersionPicker(footer, project, switchVersion);
+  updateVersionPicker(footer, project, openVersions);
   const loading = dialog.querySelector(".projects-player-loading");
   loading.hidden = false;
   const frame = document.createElement("iframe");
@@ -1084,7 +1107,7 @@ function renderVersion(project) {
   detailTitle.textContent = project.title;
   sourceLink.href = project.url;
   playLink.href = routeFor(project) + "/play";
-  updateVersionPicker(detailTitle.parentElement, project, switchVersion);
+  updateVersionPicker(detailTitle.parentElement, project, openVersions);
 }
 
 function switchVersion(project) {
@@ -1094,7 +1117,6 @@ function switchVersion(project) {
   history.replaceState(history.state, "", routeFor(project) + (dialog?.open ? "/play" : ""));
   renderVersion(project);
   if (dialog?.open) renderPlayerVersion(project);
-  else if (canMove()) detailImage.animate([{opacity:.55}, {opacity:1}], {duration:220, easing:"ease-out"});
 }
 
 function openDetail(project) {
@@ -1104,6 +1126,8 @@ function openDetail(project) {
     detailImage = new Image(480, 360);
     detailImage.className = "projects-detail-image";
     detailImage.alt = "";
+    detailImage.draggable = false;
+    detailImage.addEventListener("click", () => detail.querySelector(".projects-version")?.click());
     detail.querySelector(".projects-detail-body").prepend(detailImage);
   }
   detailImage.getAnimations().forEach(animation => animation.cancel());
@@ -1153,6 +1177,8 @@ export function showProjectView(id, play = false) {
   if (!viewport) mount();
   root.hidden = false;
   let project = findProject(id);
+  const fromFinder = stack && pendingDetail === project?.id && project && !play;
+  if (!fromFinder) stack?.destroy();
   if (project) {
     // Back/close returns to the preview that opened this player. Carry any
     // selection made inside it over to that entry, including its URL.
@@ -1164,6 +1190,7 @@ export function showProjectView(id, play = false) {
     if (focusedProject !== project || detail.hidden) openDetail(project);
     if (play) showPlayer(project);
     else removePlayer(true);
+    if (fromFinder) stack.land(detailImage, detailTitle);
     return;
   }
   if (id) history.replaceState(history.state, "", "#projects");
@@ -1186,6 +1213,7 @@ export function showProjectView(id, play = false) {
 }
 
 export function hideProjectView() {
+  stack?.destroy();
   detailPress = null;
   minimizing = false;
   clearLook();

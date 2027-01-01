@@ -70,11 +70,10 @@ html:lang(ar) :is(.tl-link time, .tl-years button, .tl-kind) { font-family: inhe
   .site-copy h3 { overflow-wrap: anywhere; }
   .projects-map-heading h1 { font-size: clamp(27px, 8.2vw, 36px); }
   .projects-map-heading { gap: 8px; }
-  .projects-picker select { width: 144px; font-size: 12px; }
+  .projects-picker { width: 144px; font-size: 12px; }
 }
 @media (max-width: 374px) {
-  .projects-picker select { width: 139px; padding-inline: 8px 23px; }
-  .projects-picker svg { inset-inline-end: 6px; }
+  .projects-picker { width: 139px; padding-inline: 8px; }
   .projects-version { gap: 3px; font-size: 12px; }
   .projects-map-heading { flex-wrap: wrap; }
   .projects-play { font-size: 12px; }

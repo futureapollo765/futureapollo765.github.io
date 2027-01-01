@@ -1,6 +1,6 @@
 import { t, translate, versionCount } from "./language.js";
 import { favorites, projects, findProject } from "./project-data.js";
-import { addVersionBadge } from "./project-versions.js";
+import { addVersionBadge } from "./project-versions.js?v=2";
 import { redirectIcon } from "./icons.js";
 
 const svg = path => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="${path}"/></svg>`;

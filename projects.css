@@ -50,35 +50,26 @@
 }
 
 .projects-picker {
-  position: relative;
-  display: block;
-  max-width: min(46vw, 230px);
-}
-
-.projects-picker select {
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   width: clamp(158px, 15vw, 197px);
-  max-width: 100%;
+  max-width: min(46vw, 230px);
   min-height: 44px;
-  padding-block: 0;
-  padding-inline: 10px 29px;
+  padding: 4px 12px;
   border: 1px solid #4b4b4e;
   border-radius: 3px;
-  appearance: none;
   background: #171719;
   color: var(--ink, #f2f2ef);
-  font: inherit;
   font-size: 13px;
+  text-align: start;
   cursor: pointer;
+  transition: border-color .2s, background .2s;
 }
-
-.projects-picker svg {
-  position: absolute;
-  pointer-events: none;
-  inset-inline-end: 10px;
-  top: calc(50% - 8px);
-  width: 16px;
-  height: 16px;
+.projects-picker svg { width: 16px; height: 16px; }
+@media (hover: hover) and (pointer: fine) {
+  .projects-picker:hover { border-color: #929290; background: #222224; }
 }
 
 .projects-map {
@@ -446,6 +437,7 @@
 }
 
 .projects-detail-body:has(.projects-version) { --reserved: 344px; }
+.projects-detail-body:has(.projects-version) .projects-detail-image { cursor: pointer; }
 
 .projects-detail-image {
   display: block;
@@ -485,7 +477,6 @@
 .projects-detail-caption:has(.projects-version) .projects-detail-title { grid-column: 1 / -1; }
 
 .projects-version {
-  position: relative;
   display: inline-flex;
   align-items: center;
   justify-self: start;
@@ -493,6 +484,10 @@
   max-width: 100%;
   min-height: 44px;
   gap: 8px;
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: start;
   font-size: 14px;
   color: var(--ink, #f2f2ef);
   cursor: pointer;
@@ -510,23 +505,10 @@
   font-size: 13px;
   white-space: nowrap;
 }
-.projects-version:hover .version-value { text-decoration: underline; text-underline-offset: 4px; }
-.projects-version:has(select:focus-visible) { outline: 2px solid #fff; outline-offset: 2px; }
-.projects-player-footer .projects-version:has(select:focus-visible) { outline-offset: -2px; }
-.projects-version select {
-  position: absolute;
-  inset: 0;
-  appearance: none;
-  overflow: hidden;
-  border: 0;
-  padding: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-  font-size: 16px;
-  color-scheme: dark;
+@media (hover: hover) and (pointer: fine) {
+  .projects-version:hover .version-value { text-decoration: underline; text-underline-offset: 4px; }
 }
+.projects-player-footer .projects-version:focus-visible { outline-offset: -2px; }
 
 .projects-play {
   display: inline-flex;
@@ -777,11 +759,11 @@ html:has(.projects-player[open]) {
 @media (max-width: 370px) {
   .projects-map-heading { gap: 8px; padding-block: 14px; }
   .projects-map-heading h1 { font-size: 32px; white-space: nowrap; }
-  .projects-picker select { width: 122px; font-size: 12px; }
+  .projects-picker { width: 122px; font-size: 12px; }
   .projects-map-footer p { flex-basis: 100%; max-width: none; }
 }
 
-/* Keep the version menu and Play action beside the cover on landscape phones. */
+/* Keep the version button and Play action beside the cover on landscape phones. */
 @media (min-width: 510px) and (max-height: 520px) {
   .projects-detail:has(.projects-version) .projects-detail-bar { padding-block: 5px; }
   .projects-detail-body:has(.projects-version) {

@@ -49,7 +49,7 @@ test("partial future translations use English and plural rules follow each local
 });
 
 test("static template translation keys are registered", () => {
-  const files = ["index.html", "loader.js", "projects.js", "timeline.js", "studies.js", "selected.js", "sites.js"];
+  const files = ["index.html", "loader.js", "projects.js", "project-stack.js", "timeline.js", "studies.js", "selected.js", "sites.js"];
   for (const file of files) {
     const source = readFileSync(new URL("../" + file, import.meta.url), "utf8");
     for (const [,key] of source.matchAll(/data-(?:i18n|label|description|alt)="(\w+)"/g)) {

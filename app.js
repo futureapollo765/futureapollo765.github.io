@@ -1,11 +1,11 @@
 import { mountLanguagePicker, t } from "./language.js";
 import { enterHome, rememberHome, restoreHome } from "./home-motion.js";
-import { mountSelectedWork } from "./selected.js";
+import { mountSelectedWork } from "./selected.js?v=2";
 import { mountStudios } from "./studios.js";
 import { mountSites } from "./sites.js";
 import { mountContact } from "./contact.js?v=3";
 import { mountProjectPull } from "./project-pull.js?v=4";
-import { showProjectView, hideProjectView, hasMapPhotoFlight } from "./projects.js";
+import { showProjectView, hideProjectView, hasMapPhotoFlight } from "./projects.js?v=2";
 import { presentRoute } from "./transition.js?v=2";
 import { captureIndexFlight } from "./index-flight.js";
 import { findProject, latestProject } from "./project-data.js";
